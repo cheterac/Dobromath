@@ -1,0 +1,37 @@
+node_modules/
+.env
+data/
+dist/
+tmp/
+build/
+mobile/android/.gradle/
+mobile/android/local.properties
+**/xcuserdata/
+.DS_Store
+
+# Local configuration, credentials and signing
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+*.pem
+google-services.json
+GoogleService-Info.plist
+
+# Local user data and binary exports
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.ipa
+*.log
+/Dobromath.pdf
+
+# Keep the selected design in source control
+/PNG/home-*.png
+/PNG/task-*.png
+!/PNG/home-31.png
+!/PNG/task-31.png

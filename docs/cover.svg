@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="312" viewBox="0 0 1280 312" role="img" aria-labelledby="title caption">
+  <title id="title">Dobromath</title>
+  <desc id="caption">Матанализ и физика для первокурсников ИУ5. На координатной сетке изображена лемниската.</desc>
+  <rect width="1280" height="312" rx="36" fill="#FFD21F"/>
+  <g font-family="Helvetica Neue, Arial, sans-serif" fill="#191911">
+    <text x="64" y="77" font-size="21" font-weight="700" letter-spacing="3.2">ИУ5  /  1 СЕМЕСТР</text>
+    <text x="58" y="191" font-size="118" font-weight="800" letter-spacing="-6">Dobromath</text>
+    <text x="64" y="253" font-size="34" font-weight="500" letter-spacing="-0.6">Математический анализ и физика</text>
+  </g>
+  <g transform="translate(833 4) scale(.95)">
+    <g opacity=".12">
+    <path d="M4 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M32 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M60 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M88 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M116 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M144 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M172 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M200 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M228 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M256 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M284 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M312 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M340 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M368 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M396 20v280" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 20h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 48h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 76h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 104h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 132h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 160h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 188h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 216h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 244h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 272h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M4 300h392" fill="none" stroke="#191911" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" />
+    </g>
+    <path d="M8 160H388l-11 -6M388 160l-11 6M200 298V18l-6 11M200 18l6 11" fill="none" stroke="#191911" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+    <text x="380" y="186" fill="#191911" font-family="Georgia" font-size="22" text-anchor="middle" font-style="italic">x</text>
+    <text x="220" y="32" fill="#191911" font-family="Georgia" font-size="22" text-anchor="middle" font-style="italic">y</text>
+    <path d="M98 160V232H200M200 88H302V160" fill="none" stroke="#191911" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 6" opacity=".65"/>
+    <path d="M200 160 C246 114 272 88 302 88 C330 88 344 123 344 160 C344 197 330 232 302 232 C272 232 246 206 200 160 S128 88 98 88 C70 88 56 123 56 160 C56 197 70 232 98 232 C128 232 154 206 200 160Z" fill="none" stroke="#191911" stroke-width="15" stroke-linejoin="round" stroke-linecap="round" />
+    <circle cx="98" cy="232" r="11" fill="#fff" stroke="#191911" stroke-width="5"/>
+    <circle cx="302" cy="88" r="11" fill="#fff" stroke="#191911" stroke-width="5"/>
+    <g transform="translate(61 56) scale(0.85)" >
+    <path d="M0 -20Q2 -2 20 0Q2 2 0 20Q-2 2 -20 0Q-2 -2 0 -20" fill="#fff" stroke="none" stroke-width="1" stroke-linejoin="round" />
+    </g>
+    <g transform="translate(348 257) scale(0.7)" >
+    <path d="M0 -20Q2 -2 20 0Q2 2 0 20Q-2 2 -20 0Q-2 -2 0 -20" fill="#191911" stroke="none" stroke-width="1" stroke-linejoin="round" />
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,39 @@
+{
+  "name": "dobromath",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "dev": "npm run build && npm start",
+    "test": "node --test test/*.test.js",
+    "test:ui": "node test/browser.js",
+    "android": "npm run build && bash scripts/android.sh",
+    "ios": "npm run build && bash scripts/ios.sh"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "esbuild": "^0.25.12",
+    "jsqr": "^1.4.0",
+    "katex": "^0.16.47",
+    "lucide-react": "^0.511.0",
+    "mathjax-full": "^3.2.1",
+    "playwright": "^1.65.2",
+    "pngjs": "^7.0.0",
+    "prettier": "^3.10.3",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "yaml": "^2.9.1"
+  }
+}

@@ -1,0 +1,34 @@
+PODS:
+  - Capacitor (8.7.1):
+    - CapacitorCordova
+  - CapacitorApp (8.1.2):
+    - Capacitor
+  - CapacitorCordova (8.7.1)
+  - CapacitorLocalNotifications (8.3.1):
+    - Capacitor
+
+DEPENDENCIES:
+  - "Capacitor (from `../../../node_modules/@capacitor/ios`)"
+  - "CapacitorApp (from `../../../node_modules/@capacitor/app`)"
+  - "CapacitorCordova (from `../../../node_modules/@capacitor/ios`)"
+  - "CapacitorLocalNotifications (from `../../../node_modules/@capacitor/local-notifications`)"
+
+EXTERNAL SOURCES:
+  Capacitor:
+    :path: "../../../node_modules/@capacitor/ios"
+  CapacitorApp:
+    :path: "../../../node_modules/@capacitor/app"
+  CapacitorCordova:
+    :path: "../../../node_modules/@capacitor/ios"
+  CapacitorLocalNotifications:
+    :path: "../../../node_modules/@capacitor/local-notifications"
+
+SPEC CHECKSUMS:
+  Capacitor: 940dbaa610c82a8fbb8124e2df3b8d96bb83895d
+  CapacitorApp: 7b7e43debe505bc61beedb83796aa1368c86078b
+  CapacitorCordova: f92923f1220293d3ea658126657856f5b7c84ba2
+  CapacitorLocalNotifications: e0747a329ddde3074d52dc74a003688af90e42be
+
+PODFILE CHECKSUM: 8638305e484417b7da8889a332f25085cf77235f
+
+COCOAPODS: 1.17.0

@@ -1,0 +1,1 @@
+{"appId":"ru.dobromath.study","appName":"Dobromath","webDir":"dist","android":{"path":"mobile/android","allowMixedContent":true},"ios":{"path":"mobile/ios"},"server":{"androidScheme":"https","hostname":"dobromath.local","cleartext":true}}

@@ -1,6 +1,9 @@
+import { Login, TelegramLink } from './account.jsx'
+import { Select } from './select.jsx'
 import React, { useState } from 'react'
 import {
   GraduationCap,
+  Monitor,
   Check,
   UserRoundPlus,
   KeyRound,
@@ -20,7 +23,6 @@ import {
   Shuffle,
   BookOpenCheck,
   Clock3,
-  Monitor,
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
@@ -45,13 +47,14 @@ export function Profile({
   t,
   act,
   bot,
+  telegramAuth,
+  projector,
+  projectorMode,
   ai,
   go,
   conflicts,
   busy,
   connected,
-  projectorMode,
-  projector,
 }) {
   const [code, C] = useState(''),
     [preview, P] = useState(''),
@@ -87,12 +90,8 @@ export function Profile({
     ['notes', 'Тетрадь ошибок', Notebook],
     ['plan', 'План занятий', CalendarDays],
     ['install', 'Установить на телефон', Smartphone],
-    ['about', 'О проекте и QR-код', Info],
-    [
-      'projector',
-      projector ? 'Выключить режим проектора' : 'Режим проектора',
-      Monitor,
-    ],
+    ['about', 'О проекте', Info],
+    ...(!projector ? [['projector', 'Показ на проекторе', Monitor]] : []),
   ]
   return (
     <section className="page profile">
@@ -162,7 +161,21 @@ export function Profile({
           </div>
         </article>
         <article className="panel account">
-          {s.demo ? (
+          {s.telegramAccount ? (
+            <>
+              <Head icon={ShieldCheck}>Аккаунт Telegram</Head>
+              <p>
+                Для входа на другом устройстве используй логин {s.name} и пароль
+                Dobromath.
+              </p>
+              <TelegramLink reset>Сменить пароль в Telegram</TelegramLink>
+            </>
+          ) : s.demo && (telegramAuth || import.meta.env?.HOSTED) ? (
+            <>
+              <Head icon={UserRound}>Вход в профиль</Head>
+              <Login {...{ act, busy, go, s }} embedded />
+            </>
+          ) : s.demo ? (
             <>
               <Head icon={UserRound}>Учебный профиль</Head>
               <div className="accountTabs">
@@ -368,13 +381,13 @@ export function Profile({
                 <Clock3 size={19} />
                 Напоминания
               </span>
-              <select {...field('channel')}>
+              <Select {...field('channel')}>
                 <option value="off">Выключены</option>
                 <option value="app">
                   {native ? 'На устройстве' : 'В браузере'}
                 </option>
                 {bot && s.linked && <option value="telegram">Telegram</option>}
-              </select>
+              </Select>
             </label>
             {active && (
               <div className="notificationFields">
@@ -464,7 +477,9 @@ export function Profile({
           <small>
             {s.demo
               ? 'Сброс удалит попытки и план только этого гостя.'
-              : 'Перед выходом получи код для повторного входа.'}
+              : s.telegramAccount
+                ? 'Твой прогресс сохранится. Для входа понадобятся логин и пароль.'
+                : 'Перед выходом получи код для повторного входа.'}
           </small>
         </div>
         <button
@@ -482,7 +497,7 @@ export function Profile({
                 s.demo ? { op: 'reset', confirm: true } : { op: 'logout' },
               )
             )
-              go('home')
+              go(s.demo ? 'home' : 'about')
           }}
         >
           {s.demo ? <RotateCcw size={17} /> : <LogOut size={17} />}

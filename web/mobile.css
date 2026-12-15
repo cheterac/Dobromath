@@ -1,0 +1,401 @@
+.selectBox {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  position: relative;
+  min-height: 52px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 10px 15px 10px 17px;
+  background: white;
+  border: 1px solid #19191136;
+  border-radius: 16px;
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.selectText {
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.selectBox > svg {
+  margin-left: auto;
+  color: #504e41;
+  transition: transform 0.18s;
+}
+.selectBox select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  font-size: max(1rem, 16px);
+  opacity: 0;
+  border-radius: inherit;
+}
+.selectBox:focus-within {
+  border-color: #166567;
+  box-shadow: 0 0 0 3px #16656725;
+}
+.selectBox:has(select:open) > svg {
+  transform: rotate(180deg);
+}
+.selectBox:has(select:disabled) {
+  opacity: 0.6;
+}
+@media (hover: hover) {
+  .selectBox:hover {
+    border-color: #19191191;
+  }
+}
+@supports (appearance: base-select) {
+  @media (pointer: fine) and (hover: hover) {
+    .selectBox select,
+    .selectBox select::picker(select) {
+      appearance: base-select;
+    }
+    .selectBox select::picker(select) {
+      background: white;
+      border: var(--border);
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: 0 12px 36px #30270724;
+      color: var(--ink);
+      margin-block: 4px;
+      max-height: min(390px, 55dvh);
+      min-width: min(100% - 24px, max(10rem, anchor-size(width)));
+      max-width: min(90vw, 42rem);
+      overscroll-behavior: contain;
+    }
+    .selectBox option {
+      padding: 10px 14px;
+      border-radius: 12px;
+      min-height: 44px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      gap: 8px;
+      font-weight: 500;
+    }
+    .selectBox option:checked {
+      background: #fff3bb;
+      font-weight: 650;
+    }
+    .selectBox option::checkmark {
+      order: 2;
+      margin-left: auto;
+    }
+    .selectBox option:hover,
+    .selectBox option:focus-visible {
+      background: #f5f4ed;
+      outline: none;
+    }
+    .selectBox option:checked:hover,
+    .selectBox option:checked:focus-visible {
+      background: var(--primary);
+    }
+  }
+}
+.pick .selectBox {
+  width: fit-content;
+  max-width: 100%;
+  font-size: 0.94rem;
+  font-weight: 650;
+  border: none;
+  padding: 9px 13px;
+  min-height: 44px;
+  background: var(--topic-picker);
+  margin: 0;
+}
+.reminder .selectBox {
+  width: auto;
+  margin: 0 0 0 auto;
+  padding-inline: 13px;
+  min-height: 46px;
+  border-radius: 14px;
+}
+.generatorSelect .tag {
+  min-height: 52px;
+}
+details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  min-height: 46px;
+  overflow-wrap: anywhere;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details > summary::after {
+  content: '';
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  width: 8px;
+  height: 8px;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.16s;
+  margin-inline: auto 6px;
+  flex: none;
+}
+details[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+@media (pointer: coarse) {
+  main input:not([type='checkbox'], [type='range']),
+  .selectBox select {
+    font-size: max(1rem, 16px);
+  }
+  button,
+  summary,
+  select {
+    touch-action: manipulation;
+  }
+}
+@media (max-width: 959px) {
+  main {
+    padding-inline: max(var(--pad), env(safe-area-inset-left))
+      max(var(--pad), env(safe-area-inset-right));
+  }
+  nav {
+    padding-inline: max(8px, env(safe-area-inset-left))
+      max(8px, env(safe-area-inset-right));
+  }
+  .pick .selectBox {
+    gap: 6px;
+    font-size: 0.87rem;
+    padding-inline: 11px;
+  }
+  .pick .skip {
+    flex: none;
+  }
+  .preferences .reminder .selectBox {
+    flex: 1 0 150px;
+  }
+}
+@media (max-width: 640px) {
+  html {
+    --pad: clamp(12px, 4vw, 20px);
+  }
+  .page h1 {
+    font-size: clamp(1.63rem, 7.5vw, 2rem);
+  }
+  .selectBox {
+    padding-inline: 13px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+  .generatorSelect .tag {
+    padding: 8px;
+    gap: 6px;
+    font-size: 0.88rem;
+  }
+  .generator .generatorSelect label:nth-child(3) .selectBox {
+    padding-inline: 7px;
+    gap: 2px;
+  }
+  .lessonGrid .condition {
+    padding-inline: 12px;
+  }
+  .condition .question .pick {
+    flex-wrap: wrap;
+  }
+  .lessonGrid .condition:has(.pick) .art {
+    display: none;
+  }
+  .condition .question .pick .skip {
+    padding: 6px 9px;
+    font-size: 0.85rem;
+  }
+  .pick .selectBox {
+    max-width: 100%;
+    font-size: 0.9rem;
+  }
+  .lessonGrid .question {
+    gap: 12px;
+  }
+  .page .panel {
+    padding: 17px;
+  }
+}
+@media (max-width: 375px) {
+  .generator .generatorForm {
+    padding: 13px;
+  }
+  .generatorSelect .tag {
+    font-size: 0.81rem;
+    gap: 4px;
+    padding-inline: 4px;
+  }
+}
+.lessonState {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.lessonState.todo {
+  background: #fff0ee;
+  color: #cd362c;
+}
+.lessonState.skipped {
+  background: #f1f1ef;
+  color: #888988;
+}
+.lessonState.complete,
+.generator .topicMark,
+.generator .variantSolved .selectBox,
+.generator .solvedOption,
+.generator .variantProgress .solvedTile {
+  color: #11633c;
+  background: #d9f5e1;
+}
+.generator .solvedOption {
+  font-weight: 700;
+}
+.variantSolved .selectBox {
+  font-weight: 700;
+  border-color: #76be89;
+}
+.topicMark {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 25px;
+  font-size: 0.84rem;
+  white-space: nowrap;
+  flex: none;
+}
+.generator .topicPicks .topicComplete:not([aria-pressed='true']) {
+  background: #f1fcf4;
+  box-shadow: inset 0 0 0 1px #bde4c8;
+}
+.variantProgress {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.91rem;
+  font-weight: 600;
+}
+.variantProgress small {
+  margin-left: auto;
+}
+.variantProgress > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.roundTile {
+  min-width: 44px;
+  min-height: 44px;
+  background: #f6f5ef;
+  border-radius: 12px;
+}
+.roundTile[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+@media (max-width: 700px) {
+  .variantProgress small {
+    margin-left: 0;
+  }
+  .variantProgress > div:has(:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+  }
+  .variantProgress > div:has(:nth-child(4)) .roundTile {
+    min-width: 0;
+  }
+  .generator .topicPicks button,
+  .page button.lessonRow {
+    gap: 8px;
+    padding: 10px;
+  }
+  .lessonRow > span:nth-child(2) {
+    min-width: 0;
+  }
+  .lessonRow .art {
+    width: clamp(38px, 12vw, 62px);
+    flex: none;
+  }
+  .lessonRow .lessonState {
+    width: 28px;
+    height: 28px;
+  }
+  .generator .selectBox {
+    gap: 4px;
+  }
+  .generator .variantSolved .selectBox {
+    font-size: 0.91rem;
+    padding-inline: 8px;
+  }
+  .topicMark {
+    font-size: 0.76rem;
+    padding-inline: 6px;
+  }
+}
+.panel.goal.restGoal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.restGoal .goaltext {
+  display: grid;
+  gap: 5px;
+}
+.loginCard .keepGuest {
+  display: flex;
+  align-items: center;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  font-weight: 500;
+  cursor: pointer;
+}
+.keepGuest input[type='checkbox'] {
+  margin-block: 0;
+  flex: none;
+}
+.agenda {
+  scroll-margin-top: 12px;
+}
+.jump:not(:focus) {
+  clip-path: inset(100%);
+}
+
+.outcomeChoices {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 410px;
+  margin: 0 auto;
+}
+.outcomeChoices .tag {
+  min-height: 52px;
+  font-size: 1.35rem;
+}
+.outcomeChoices button:last-child {
+  grid-column: 1 / -1;
+  font-size: 1rem;
+}
+@media (max-width: 375px) {
+  .generator .variantSolved .selectText {
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+}

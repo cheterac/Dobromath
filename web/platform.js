@@ -68,10 +68,12 @@ export function snapshot(w) {
     })
   }
 }
+export const prefix = native ? '' : import.meta.env?.BASE_PATH || ''
+export const appPath = () => location.pathname.slice(prefix.length) || '/'
 export const api = native
   ? process.env.MOBILE_API ||
     (os === 'android' ? 'http://10.0.2.2:3170' : 'http://127.0.0.1:3170')
-  : ''
+  : prefix
 export async function platform(go, launch) {
   if (native) {
     const open = ({ url }) => {
@@ -88,7 +90,11 @@ export async function platform(go, launch) {
       go('today'),
     )
   }
-  if (!location.hash.includes('tgWebAppData')) return
+  if (
+    appPath().startsWith('/telegram') ||
+    !location.hash.includes('tgWebAppData')
+  )
+    return
   const script = document.createElement('script')
   script.src = 'https://telegram.org/js/telegram-web-app.js'
   script.onload = async () => {
@@ -97,7 +103,7 @@ export async function platform(go, launch) {
     app.expand()
     app.BackButton.show()
     app.BackButton.onClick(() =>
-      location.pathname === '/' ? app.close() : history.back(),
+      appPath() === '/' ? app.close() : history.back(),
     )
     const height = () =>
       document.documentElement.style.setProperty(
@@ -107,7 +113,7 @@ export async function platform(go, launch) {
     height()
     app.onEvent('viewportChanged', height)
     const r = await launch({ op: 'mini', data: app.initData })
-    if (r) go(location.pathname)
+    if (r) go(appPath())
   }
   document.head.appendChild(script)
 }

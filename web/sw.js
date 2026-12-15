@@ -26,7 +26,10 @@ self.addEventListener('fetch', (e) => {
     new URL(e.request.url).origin !== location.origin
   )
     return
-  const path = e.request.mode === 'navigate' ? '/index.html' : e.request
+  const path =
+    e.request.mode === 'navigate'
+      ? new URL('index.html', self.registration.scope).href
+      : e.request
   e.respondWith(
     caches
       .open(name)

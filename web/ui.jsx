@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 import { infinityIcon, topicArt, lessonFire, hex, banner } from '../tmp/art.js'
 import { route, names, signed } from '../shared/catalog.js'
 import katex from 'katex'
@@ -82,25 +82,61 @@ export const Logo = () => (
   </span>
 )
 export const Fire = ({ on }) => <Raw html={lessonFire(!!on)} />
-export const MathText = ({ tex }) => (
-  <Raw
-    cls="math"
-    html={katex.renderToString(tex, {
-      displayMode: true,
-      throwOnError: false,
-      output: 'htmlAndMathml',
-      strict: 'ignore',
-      trust: false,
-      maxExpand: 150,
-      maxSize: 5,
-    })}
-  />
-)
+// Measure actual KaTeX glyphs after layout. Restore the inherited size as
+// space becomes available and keep horizontal scrolling for extreme zoom.
+function fitMath(box) {
+  const block = box.querySelector('.katex-display')
+  if (!block || !box.clientWidth) return
+  block.style.removeProperty('font-size')
+  const available = box.clientWidth - 2
+  if (block.scrollWidth <= available + 1) return
+  const size = parseFloat(getComputedStyle(box).fontSize)
+  const target = Math.max(
+    14,
+    Math.floor(((size * (available - 5)) / block.scrollWidth) * 10) / 10,
+  )
+  if (target < size) block.style.fontSize = target + 'px'
+}
+export function MathText({ tex, inline = false }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    if (inline) return
+    const box = ref.current
+    const resize = () => fitMath(box)
+    const observer = new ResizeObserver(resize)
+    observer.observe(box)
+    document.fonts.addEventListener('loadingdone', resize)
+    resize()
+    return () => {
+      observer.disconnect()
+      document.fonts.removeEventListener('loadingdone', resize)
+    }
+  }, [tex, inline])
+  return (
+    <span
+      className={inline ? 'answerMath' : 'math'}
+      ref={ref}
+      dangerouslySetInnerHTML={{
+        __html: katex.renderToString(tex, {
+          displayMode: !inline,
+          throwOnError: false,
+          output: 'htmlAndMathml',
+          strict: 'ignore',
+          trust: false,
+          maxExpand: 150,
+          maxSize: 5,
+        }),
+      }}
+    />
+  )
+}
 export const AnswerText = ({ text }) => (
   <>
     {text
       .split('$')
-      .map((part, i) => (i % 2 ? <MathText key={i} tex={part} /> : part))}
+      .map((part, i) =>
+        i % 2 ? <MathText key={i} tex={part} inline /> : part,
+      )}
   </>
 )
 export function MapCard({ s, t, open }) {
@@ -207,12 +243,19 @@ export function Home({ s, t, open, go, skip, daysText }) {
   const next = t.next,
     started = Object.keys(s.runs).length || s.skipped.length || s.exam
   const left = total - n - t.skips
+  const rest = !!s.plan && !t.ids.length
+  const restTitle =
+    s.plan?.deadline === t.day
+      ? 'Сегодня контроль'
+      : s.plan?.deadline < t.day
+        ? 'План завершён'
+        : 'Выходной'
   const text = t.all
     ? 'План выполнен'
     : t.skips
       ? t.skips + (t.skips === 1 ? ' урок пропущен' : ' урока пропущено')
       : !t.ids.length
-        ? 'Выбери время занятия'
+        ? 'Занятий на сегодня нет'
         : total
           ? 'Ещё ' + left + (left === 1 ? ' урок' : ' урока')
           : 'Дополнительная практика'
@@ -279,53 +322,65 @@ export function Home({ s, t, open, go, skip, daysText }) {
       <div className="homeGrid">
         <MapCard {...{ s, t, open }} />
         <div className="daily">
-          <section className="panel goal">
-            <div className="ring">
-              <svg viewBox="0 0 88 88" aria-hidden>
-                <circle
-                  r="38"
-                  cx="44"
-                  cy="44"
-                  fill="none"
-                  stroke="#fcf7e3"
-                  strokeWidth="7"
-                />
-                {percent > 0 && (
+          {rest ? (
+            <section className="panel goal restGoal">
+              <div className="goaltext">
+                <strong>{restTitle}</strong>
+                <span>Занятий на сегодня нет</span>
+              </div>
+              <button className="tag" onClick={() => go('plan')}>
+                К плану <ChevronRight size={16} />
+              </button>
+            </section>
+          ) : (
+            <section className="panel goal">
+              <div className="ring">
+                <svg viewBox="0 0 88 88" aria-hidden>
                   <circle
                     r="38"
                     cx="44"
                     cy="44"
                     fill="none"
-                    stroke="#ffd21f"
+                    stroke="#fcf7e3"
                     strokeWidth="7"
-                    strokeLinecap="round"
-                    pathLength="100"
-                    strokeDasharray={percent + ' 100'}
-                    transform="rotate(-90 44 44)"
                   />
-                )}
-              </svg>
-              <b>
-                {n}/{total}
+                  {percent > 0 && (
+                    <circle
+                      r="38"
+                      cx="44"
+                      cy="44"
+                      fill="none"
+                      stroke="#ffd21f"
+                      strokeWidth="7"
+                      strokeLinecap="round"
+                      pathLength="100"
+                      strokeDasharray={percent + ' 100'}
+                      transform="rotate(-90 44 44)"
+                    />
+                  )}
+                </svg>
+                <b>
+                  {n}/{total}
+                </b>
+              </div>
+              <div
+                className={
+                  'goaltext ' +
+                  (t.skips || t.all || !t.ids.length ? 'withNote' : '')
+                }
+              >
+                <strong>Цель дня</strong>
+                <span>{text}</span>
+              </div>
+              <b className="mobile">
+                {n} из {total}
               </b>
-            </div>
-            <div
-              className={
-                'goaltext ' +
-                (t.skips || t.all || !t.ids.length ? 'withNote' : '')
-              }
-            >
-              <strong>Цель дня</strong>
-              <span>{text}</span>
-            </div>
-            <b className="mobile">
-              {n} из {total}
-            </b>
-            <Progress
-              percent={percent}
-              label={'Цель дня, ' + n + ' из ' + total + ' уроков'}
-            />
-          </section>
+              <Progress
+                percent={percent}
+                label={'Цель дня, ' + n + ' из ' + total + ' уроков'}
+              />
+            </section>
+          )}
           <section className="panel dayplan">
             <div className="row">
               <h2>План на сегодня</h2>
@@ -335,9 +390,9 @@ export function Home({ s, t, open, go, skip, daysText }) {
             </div>
             {!t.ids.length ? (
               <>
-                <p>Выбери, сколько минут есть сегодня.</p>
+                <p>Можно отдохнуть или выбрать другое время занятия.</p>
                 <button className="primary" onClick={() => go('plan')}>
-                  Составить план
+                  Открыть план
                 </button>
               </>
             ) : (

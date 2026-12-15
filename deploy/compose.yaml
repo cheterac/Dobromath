@@ -1,0 +1,32 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3170:3170"
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3170
+      DB_FILE: /var/lib/dobromath/study.db
+      NODE_ENV: production
+      TRUST_PROXY: "1"
+    volumes:
+      - ./data:/var/lib/dobromath
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 350m
+    pids_limit: 96
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3170/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 4s
+      retries: 3

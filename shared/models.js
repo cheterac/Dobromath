@@ -126,7 +126,7 @@ export function model(id, p) {
     case 'series':
       minX = -1
       maxX = 1
-      labels.push('Экспонента')
+      labels = ['Без деления на 2!', 'С делением на 2!', 'Экспонента']
       fn = (t) => [
         1 + 2 * t + 4 * t * t,
         1 + 2 * t + 2 * t * t,

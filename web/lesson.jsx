@@ -1,3 +1,4 @@
+import { Select } from './select.jsx'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -34,7 +35,12 @@ export function Done({ id, s, go, open, act }) {
       </div>
       <h1>{names[id]}</h1>
       {!exam ? (
-        <p>Ответ {signed(r.result)}. Задача решена самостоятельно.</p>
+        <p>
+          {r.result === 'Не существует'
+            ? 'Предел не существует'
+            : 'Ответ ' + signed(r.result)}
+          . Задача решена самостоятельно.
+        </p>
       ) : (
         s.exam.report.map((r, i) => (
           <div className="report" key={i}>
@@ -247,7 +253,9 @@ export function Lesson(props) {
           {!props.ai || offline ? (
             <small>ИИ недоступен. Сейчас доступна подсказка из урока.</small>
           ) : (
-            <small>ИИ видит условие и текущий шаг.</small>
+            <small>
+              Можно спросить о текущем шаге или другой теме матанализа.
+            </small>
           )}
           {reply && (
             <div role="status">
@@ -258,7 +266,7 @@ export function Lesson(props) {
               {reply.lines.map((l) => (
                 <MathText key={l} tex={l} />
               ))}
-              <small>{reply.source}</small>
+              {reply.source && <small>Задание · {reply.source}</small>}
             </div>
           )}
           <form
@@ -268,7 +276,7 @@ export function Lesson(props) {
             }}
           >
             <label>
-              Вопрос по шагу
+              Вопрос по матанализу
               <input
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
@@ -299,7 +307,7 @@ export function Lesson(props) {
           {step?.id === 'sign' && (
             <MathText tex={q.solution[1].split('=')[0]} />
           )}
-          {q.skill === 'square' && r.index === 3 && (
+          {!q.family && q.skill === 'square' && r.index === 3 && (
             <MathText tex={q.solution[1]} />
           )}
           <small>{q.source}</small>
@@ -339,7 +347,7 @@ export function Lesson(props) {
             <Art id={id} />
             <div className="question">
               <div className="pick">
-                <select
+                <Select
                   aria-label="Тема урока"
                   value={id}
                   onChange={(e) => open(e.target.value)}
@@ -350,7 +358,7 @@ export function Lesson(props) {
                       {t.passed(v) ? ' ✓' : ''}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {!exam && id !== 'cancel' && !t.passed(id) && (
                   <button className="skip" onClick={() => skip(id)}>
                     Я знаю!
@@ -416,6 +424,23 @@ export function Lesson(props) {
                   </>
                 )}
               </>
+            ) : q.outcomes ? (
+              <div
+                className="outcomeChoices"
+                role="group"
+                aria-label="Значение предела"
+              >
+                {q.outcomes.map((option) => (
+                  <button
+                    className="tag"
+                    key={option.label}
+                    disabled={busy}
+                    onClick={() => submit(option.label)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             ) : (
               <form
                 onSubmit={(e) => {
@@ -510,7 +535,9 @@ export function Lesson(props) {
               </button>
             </div>
           )}
-          {!step && !panel && <Pad insert={insert} decimal={!!q.prompt} />}
+          {!step && !panel && !q.outcomes && (
+            <Pad insert={insert} decimal={!!q.prompt} />
+          )}
         </section>
         <div className="lessonSide">
           {help || (
@@ -558,7 +585,11 @@ export function Lesson(props) {
                   )
               }}
             >
-              {graph ? 'Скрыть график' : 'Сравнить на графике'}
+              {graph
+                ? 'Скрыть график'
+                : q.family
+                  ? 'График базового примера'
+                  : 'Сравнить на графике'}
             </button>
             <button
               className="link"
@@ -575,14 +606,16 @@ export function Lesson(props) {
           </div>
           {graph && (
             <div className="panel">
-              {q.skill !== 'square' && (
+              {(q.family || q.skill !== 'square') && (
                 <small>Сравнение на базовом примере темы</small>
               )}
               <Graph
                 id={q.skill}
                 start={
                   errorRow?.params ||
-                  (q.skill === 'square' ? { a: q.a, u: q.a - 0.1 } : undefined)
+                  (!q.family && q.skill === 'square'
+                    ? { a: q.a, u: q.a - 0.1 }
+                    : undefined)
                 }
                 onSave={
                   errorRow

@@ -304,7 +304,7 @@ main .pad button {
 .goalLabel,
 .metrics div,
 .toggleRow,
-.reminder span,
+.reminder > span:first-child,
 .availability,
 .badges span,
 .previewLabel,
@@ -459,7 +459,7 @@ main .pad button {
 }
 .tools .toolRow,
 .toggleRow,
-.reminder span,
+.reminder > span:first-child,
 .reminder {
   gap: 10px;
   font-weight: 550;
@@ -523,14 +523,6 @@ main .pad button {
   flex-wrap: wrap;
   padding: 6px 0;
 }
-.reminder select {
-  margin: 0 0 0 auto;
-  width: auto;
-  min-height: 44px;
-  font-size: 0.92rem;
-  padding-left: 9px;
-  border-radius: 14px;
-}
 .preferences .zoneSettings summary {
   font-weight: 500;
   color: #636157;
@@ -559,7 +551,7 @@ main .pad button {
 }
 .generatorSelect {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 114px auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 118px auto;
   align-items: end;
   gap: 12px;
 }
@@ -633,9 +625,6 @@ main .pad button {
   .profile .panel {
     padding: 19px;
   }
-  .preferences .reminder select {
-    flex: auto;
-  }
   .metrics div + div {
     padding-left: 10px;
   }
@@ -674,7 +663,10 @@ main .pad button {
     gap: 14px;
   }
   .generatorSelect {
-    grid-template-columns: minmax(0, 1fr) 100px auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .generatorSelect .tag {
+    width: 100%;
   }
 }
 @media (max-width: 700px) {
@@ -688,11 +680,15 @@ main .pad button {
     gap: 14px;
   }
   .generatorSelect {
-    grid-template-columns: minmax(0, 1fr) 100px;
+    grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.4fr);
+    gap: 12px 8px;
   }
-  .generatorSelect button {
-    grid-column: span 2;
-    min-height: 46px;
+  .generatorSelect label:nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+  .generatorSelect .tag {
+    padding-inline: 8px;
+    gap: 6px;
   }
   .identity {
     min-height: 137px;
@@ -871,10 +867,6 @@ main .pad button {
   .primary {
     font-size: 1rem;
   }
-  .preferences .reminder select {
-    max-width: 100%;
-    flex: 0 1 auto;
-  }
 }
 @media (max-width: 374px) {
   .hero .plot {
@@ -901,19 +893,7 @@ main .pad button {
   .profile h2.cardHead {
     font-size: 1.13rem;
   }
-  .generatorSelect {
-    grid-template-columns: minmax(0, 1fr) 80px;
-  }
-  .generatorSelect select {
-    padding-inline: 7px;
-  }
-  .reminder select {
-    width: 100%;
-    margin-left: 0;
-  }
-  .question .pick select {
-    padding-inline: 2px;
-  }
+
   .primary {
     gap: 7px;
     padding-inline: 14px;
@@ -1009,17 +989,6 @@ main .accountTabs button[aria-pressed='false']:hover {
     min-width: 45px;
     padding: 0 4px;
   }
-  .condition .question:has(.prompt) .pick select {
-    max-width: calc(100% - 60px);
-    text-overflow: ellipsis;
-  }
-  .question:has(.prompt) .pick select:only-child {
-    max-width: 100%;
-  }
-  .generatorSelect select {
-    padding: 0 6px;
-    text-overflow: ellipsis;
-  }
   .answer form button.primary {
     padding-inline: 11px;
   }
@@ -1039,19 +1008,12 @@ main .accountTabs button[aria-pressed='false']:hover {
   display: grid;
   justify-items: center;
 }
-.large .condition .question .pick select {
-  width: 100%;
-  max-width: 100%;
-}
 .large .condition .question .pick .skip {
   padding: 9px 14px;
   background: #fff7cd;
 }
 .large .lessonGrid:has(.roots) .question > .math {
   font-size: clamp(20px, 7vw, 32px);
-}
-.large .profile .reminder select {
-  max-width: 100%;
 }
 .large .profile .accountTabs {
   flex-wrap: wrap;

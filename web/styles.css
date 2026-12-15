@@ -110,8 +110,7 @@ small {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-input:not([type='checkbox'], [type='range']),
-select {
+input:not([type='checkbox'], [type='range']) {
   display: block;
   width: 100%;
   min-height: 54px;
@@ -126,8 +125,7 @@ label {
   display: block;
   font-weight: 600;
 }
-label input,
-label select {
+label input {
   margin-top: 9px;
 }
 input[type='checkbox'] {
@@ -564,15 +562,6 @@ header {
   gap: 12px;
   flex-wrap: wrap;
 }
-.pick select {
-  width: auto;
-  max-width: 100%;
-  background: var(--topic-picker);
-  border: none;
-  min-height: 44px;
-  padding: 6px 12px;
-  font-weight: 650;
-}
 .skip {
   font-size: 0.9rem;
 }
@@ -690,6 +679,21 @@ header {
 }
 .help {
   animation: enter 0.18s;
+}
+.help [role='status'] p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.answerMath {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 2px 0;
+  white-space: normal;
+}
+.answerMath .katex {
+  font-size: 1.08em;
 }
 .help p,
 .page p,
@@ -839,9 +843,6 @@ header {
 .reduced * {
   animation: none !important;
   transition: none !important;
-}
-html.projector {
-  font-size: 118%;
 }
 
 @media (max-width: 1199px) {
@@ -1136,14 +1137,6 @@ html.projector {
   .pick {
     gap: 5px;
   }
-  .pick select {
-    max-width: calc(100% - 58px);
-    font-size: 0.75rem;
-    padding-inline: 5px;
-  }
-  .pick select:only-child {
-    max-width: 100%;
-  }
   .roots .question > .math {
     font-size: 1.17rem;
   }
@@ -1272,8 +1265,7 @@ html.projector {
 .large .hero {
   padding: 16px;
 }
-.large .hero .actions,
-.large .pick select {
+.large .hero .actions {
   width: 100%;
   max-width: 100%;
 }
@@ -1325,10 +1317,71 @@ html.projector {
   margin: auto;
   min-width: 0;
 }
-.graph svg {
+.graph .chart,
+.graph .scene {
   display: block;
   width: 100%;
   margin: auto;
+}
+.graphHeading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.chartDialog {
+  color: var(--ink);
+  margin: auto;
+  border: 0;
+  border-radius: 24px;
+  padding: clamp(12px, 2vw, 26px);
+  width: min(96vw, 1350px);
+  max-width: 96vw;
+  max-height: 96dvh;
+  overscroll-behavior: contain;
+}
+@media (max-width: 450px) {
+  .graphHeading .math {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .graphHeading::before {
+    content: 'График';
+    font-weight: 700;
+    font-size: 1.04rem;
+  }
+  .graphHeading button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+.chartDialog::backdrop {
+  background: #171811a6;
+}
+.chartDialog .chart {
+  width: min(100%, max(385px, calc(183dvh - 530px)));
+}
+.chartDialog:has(.slider + .slider) .chart {
+  width: min(100%, max(385px, calc(183dvh - 650px)));
+}
+.chartDialog .chartLegend {
+  justify-content: center;
+  gap: 8px 26px;
+  padding-block: 8px;
+}
+.chartDialog .slider {
+  max-width: 880px;
+  margin: 6px auto;
+}
+.chartDialog details {
+  margin: 0 auto;
+  max-width: 880px;
+}
+.chartDialog summary {
+  padding-block: 7px;
+}
+.chartDialog .math {
+  font-size: clamp(1.3rem, 2.1vw, 1.9rem);
 }
 .graph .scene {
   max-height: 180px;
@@ -1337,9 +1390,6 @@ html.projector {
   font: 14px system-ui;
   cursor: crosshair;
   touch-action: pan-y;
-}
-.projector .chart {
-  font-size: 16px;
 }
 .slider {
   display: grid;
@@ -1353,7 +1403,7 @@ html.projector {
   width: 100%;
   accent-color: var(--ink);
 }
-.legend {
+.chartLegend {
   display: flex;
   gap: 14px;
   flex-wrap: wrap;
@@ -1423,19 +1473,12 @@ th {
   margin-left: auto;
   text-align: right;
 }
-.pick select {
-  field-sizing: content;
-  max-width: min(312px, 80%);
-}
 .lessonGrid:has(.roots) .question > .math {
   font-size: clamp(1rem, 2.7vw, 2.1rem);
 }
 @media (max-width: 959px) {
   .lessonGrid:has(.roots) .question > .math {
     font-size: clamp(0.95rem, 4.6vw, 1.5rem);
-  }
-  .pick select {
-    max-width: calc(100% - 58px);
   }
 }
 .qr {
@@ -1522,9 +1565,6 @@ body {
   .goaltext {
     min-width: 0;
   }
-  .pick select {
-    font-size: 0.72rem;
-  }
   .hero .date {
     margin-left: 6px;
   }
@@ -1552,10 +1592,6 @@ body {
 .large .hero .actions:has(.skip) {
   flex-wrap: wrap;
   width: 100%;
-}
-.large .pick select {
-  font-size: 0.625rem;
-  max-width: 100%;
 }
 .large .links button {
   overflow-wrap: normal;

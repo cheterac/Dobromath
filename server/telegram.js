@@ -1,3 +1,4 @@
+import { botResponse } from './account.js'
 import { names, route, square, signed } from '../shared/catalog.js'
 import {
   summary,
@@ -128,8 +129,10 @@ export async function chat(db, chatId, text) {
         '–' +
         s.prefs.quietTo,
       [link('Настроить время и канал', '/profile')],
-      [btn('Код входа', 'loginCode')],
-      [btn('Выключить', 'off'), btn('Отвязать Telegram', 'unlink')],
+      s.telegramAccount ? [] : [btn('Код входа', 'loginCode')],
+      s.telegramAccount
+        ? [btn('Выключить напоминания', 'off')]
+        : [btn('Выключить', 'off'), btn('Отвязать Telegram', 'unlink')],
     )
   if (op === 'off' || op === 'unlink') {
     call(op === 'off' ? { op: 'settings', prefs: { channel: 'off' } } : { op })
@@ -247,7 +250,10 @@ export async function chat(db, chatId, text) {
         'Укажи цель, дату и минуты. Например, «До РК-1 три дня. Сегодня есть 10 минут, завтра 20, потом 15».',
       [link('Составить вручную', '/plan')],
     )
-  if (op === '/plan' || s.intent || /завтра|минут|до рк|план/i.test(text)) {
+  if (
+    op !== '/ask' &&
+    (op === '/plan' || s.intent || /завтра|минут|до рк|план/i.test(text))
+  ) {
     const result =
       op === '/plan' && !v ? { draft: s.draft } : call({ op: 'parse', text })
     if (result.question) return msg(result.question)
@@ -272,6 +278,8 @@ export async function chat(db, chatId, text) {
     )
   }
   if (op === '/ask' && !v) return msg('Напиши вопрос о текущем шаге.')
+  if (op === '/ask') text = text.trim().slice(4).trim()
+  if (text.length > 1500) return msg('Сократи вопрос до 1500 символов.')
   const id = s.selected
   if (Object.values(s.tests || {}).some((x) => !x.report))
     return msg('Разбор доступен после сдачи билета.')
@@ -283,7 +291,6 @@ export async function chat(db, chatId, text) {
         text: recommend(s).why,
         context: {
           topic: names[id],
-          question: text,
           goal: s.plan?.target || 'РК-1',
         },
         source: 'Курс Dobromath',
@@ -363,18 +370,35 @@ export async function poll(db) {
   await api('setChatMenuButton', {
     menu_button: {
       type: 'web_app',
-      text: 'Учиться',
-      web_app: { url: process.env.PUBLIC_URL },
+      text: 'Аккаунт',
+      web_app: { url: process.env.PUBLIC_URL + '/telegram' },
     },
   }).catch(() => console.warn('Меню не установлено'))
-  let offset = 0
+  let offset = 0,
+    connected = false
   for (;;)
     try {
-      for (const u of await api('getUpdates', { offset, timeout: 25 })) {
+      const updates = await api('getUpdates', {
+        offset,
+        timeout: connected ? 25 : 0,
+        allowed_updates: ['message', 'callback_query'],
+      })
+      if (!connected) console.log('Telegram · получение обновлений работает')
+      connected = true
+      for (const u of updates) {
         offset = u.update_id + 1
         const cb = u.callback_query,
           m = cb?.message || u.message
         if (m?.chat?.type !== 'private' || !(cb?.data || m.text)) continue
+        const replyAuth =
+          !cb &&
+          !(m.text.trim() === '/start' && db.byChat(String(m.chat.id))) &&
+          botResponse(m, process.env.PUBLIC_URL)
+        if (replyAuth && !/^\/start [a-f0-9]{32}$/.test(m.text)) {
+          const { method, ...body } = replyAuth
+          await api(method, body)
+          continue
+        }
         if (cb)
           await api('answerCallbackQuery', { callback_query_id: cb.id }).catch(
             () => {},
@@ -387,6 +411,7 @@ export async function poll(db) {
         await send(m.chat.id, reply)
       }
     } catch {
+      connected = false
       console.warn('Telegram временно недоступен')
       await new Promise((r) => setTimeout(r, 5000))
     }

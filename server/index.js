@@ -1,3 +1,5 @@
+import { accountOps, account } from './account.js'
+import { localAccounts } from './account-db.js'
 import { createServer } from 'node:http'
 import { readFileSync, existsSync } from 'node:fs'
 import { extname } from 'node:path'
@@ -24,7 +26,13 @@ const types = {
   '.webmanifest': 'application/manifest+json',
 }
 const rates = new Map()
+setInterval(() => {
+  for (const [k, v] of rates) if (v.until < Date.now()) rates.delete(k)
+}, 60000).unref()
 createServer(async (req, res) => {
+  const ip =
+    (process.env.TRUST_PROXY === '1' && req.headers['x-real-ip']) ||
+    req.socket.remoteAddress
   const origin = req.headers.origin
   if (allowed.has(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin)
@@ -37,11 +45,26 @@ createServer(async (req, res) => {
     return res.end()
   }
   const path = req.url.split('?')[0]
+  if (path === '/health' && req.method === 'GET') {
+    try {
+      db.db.prepare('SELECT 1 FROM profiles LIMIT 1').get()
+      res.writeHead(200, {
+        'Content-Type': 'text/plain',
+        'Cache-Control': 'no-store',
+      })
+      return res.end('ok')
+    } catch {
+      res.writeHead(503)
+      return res.end()
+    }
+  }
   if (path === '/api') {
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     res.setHeader('Cache-Control', 'no-store')
     try {
       if (req.method !== 'POST') throw { status: 405 }
+      if (req.headers['content-type']?.split(';')[0] !== 'application/json')
+        throw { status: 415 }
       let data = ''
       req.setEncoding('utf8')
       for await (const chunk of req) {
@@ -50,7 +73,7 @@ createServer(async (req, res) => {
       }
       const event = JSON.parse(data)
       if (['guest', 'preview', 'login', 'ask', 'mini'].includes(event.op)) {
-        const k = req.socket.remoteAddress + event.op,
+        const k = ip + ':' + event.op,
           now = Date.now(),
           entry = rates.get(k)
         if (!entry || entry.until < now)
@@ -61,6 +84,23 @@ createServer(async (req, res) => {
             message: 'Слишком много запросов. Подожди минуту.',
           }
       }
+      if (accountOps.has(event.op)) {
+        const reply = await account(
+          event,
+          process.env.TELEGRAM_TOKEN,
+          localAccounts(db.db),
+          ip,
+        )
+        if (event.op === 'passwordLogin' && event.keepGuest === true)
+          db.request(reply.token, {
+            op: 'importGuest',
+            guest: (req.headers.authorization || '').slice(7),
+          })
+        res.end(JSON.stringify(reply))
+        return
+      }
+      if (event.op === 'register' && process.env.TELEGRAM_TOKEN)
+        throw { status: 403, message: 'Создай аккаунт в Telegram.' }
       const result = db.request(
         (req.headers.authorization || '').slice(7),
         event,
@@ -69,7 +109,7 @@ createServer(async (req, res) => {
       res.end(JSON.stringify(result))
     } catch (err) {
       res.statusCode = err.status || 400
-      if (!err.status) console.error(err.message)
+      if (!err.status) console.error('Ошибка запроса', err.name)
       res.end(
         JSON.stringify({
           error: (err.status && err.message) || 'Не удалось выполнить запрос.',
@@ -103,6 +143,7 @@ createServer(async (req, res) => {
   console.log('Dobromath http://127.0.0.1:' + port),
 )
 if (
+  process.env.TELEGRAM_MODE !== 'standby' &&
   process.env.TELEGRAM_TOKEN &&
   process.env.TELEGRAM_NAME &&
   process.env.PUBLIC_URL?.startsWith('https://')

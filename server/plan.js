@@ -1,6 +1,11 @@
 import { assert, addDays, todayOf, recommend } from '../shared/study.js'
-import { extraNames } from '../shared/topics.js'
-import { names, route, controls, minutes } from '../shared/catalog.js'
+import {
+  names,
+  route,
+  controls,
+  minutes,
+  exercises,
+} from '../shared/catalog.js'
 export function draft(
   s,
   { target = 'РК-1', deadline, budgets, topic },
@@ -38,7 +43,7 @@ export function draft(
     ['exam', 10, 'Мини-РК', 'Сдать две задачи'],
     ['exam', 5, 'Разбор контроля', 'Сверить переходы с решением'],
   ].filter(([id]) => !s.skipped.includes(id) && !s.done[id]?.length)
-  if (target === 'РК-2' || target === 'Техника дифференцирования')
+  if (target !== 'РК-1')
     jobs = controls[target].lessons
       .filter((id) => !s.skipped.includes(id))
       .map((id) => [id, minutes[id], names[id], 'Решить пример без подсказок'])
@@ -52,9 +57,9 @@ export function draft(
       ],
     ]
   if (topic) {
-    assert(Object.hasOwn(extraNames, topic) || route.includes(topic))
+    assert(exercises.includes(topic) || route.includes(topic))
     jobs = [
-      [topic, 6, names[topic], 'Решить самостоятельный пример'],
+      [topic, minutes[topic], names[topic], 'Решить самостоятельный пример'],
       ...jobs.filter(([id]) => id !== topic),
     ]
   }

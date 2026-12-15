@@ -22,12 +22,53 @@ const server = spawn(process.execPath, ['server/index.js'], {
 mkdirSync('docs/screens', { recursive: true })
 const b = await chromium.launch()
 try {
-  const page = await b.newPage({
+  for (let i = 0; i < 100; i++) {
+    if (server.exitCode !== null)
+      throw Error('Тестовый сервер остановился при запуске')
+    if (
+      await fetch(base + '/health').then(
+        (r) => r.ok,
+        () => false,
+      )
+    )
+      break
+    if (i === 99) throw Error('Нет ответа от тестового сервера')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  const errors = []
+  const newPage = async (options) => {
+    const tab = await b.newPage(options)
+    tab.on('pageerror', (e) =>
+      errors.push([new URL(tab.url()).pathname, e.message]),
+    )
+    return tab
+  }
+  // Cache the app shell without creating a guest session.
+  const guest = await newPage({ viewport: { width: 390, height: 844 } })
+  await guest.goto(base + '/about')
+  await guest.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await guest.context().setOffline(true)
+  await guest.goto(base + '/home')
+  await guest.getByText('Можно решать уроки.', { exact: false }).waitFor()
+  await guest.locator('.map .node').first().click()
+  await guest.locator('.answer input').waitFor()
+  assert.equal(
+    await guest.evaluate(() => !!JSON.parse(localStorage['dobromath.v1']).token),
+    false,
+  )
+  await guest.context().setOffline(false)
+  await guest.locator('.status').waitFor({ state: 'hidden', timeout: 10000 })
+  assert.ok(await guest.evaluate(() => {
+    const saved = JSON.parse(localStorage['dobromath.v1'])
+    return !!saved.token && !saved.queue.length && !!saved.state.runs.sub
+  }))
+  await guest.close()
+  console.log('Первая гостевая сессия и отправка урока после возврата сети')
+  const page = await newPage({
     viewport: { width: 1216, height: 816 },
     reducedMotion: 'reduce',
   })
   const p = page
-  p.on('pageerror', (e) => console.error('UI', e.message))
   p.on('console', (m) => {
     if (m.type() === 'error') console.error(m.text())
   })
@@ -44,7 +85,7 @@ try {
     await p.locator('.answer input').fill(String(n))
     await p.locator('.answer input').press('Enter')
   }
-  await p.goto(base)
+  await p.goto(base + '/home')
   await check('План на сегодня')
   await shot('home-1216')
   await p.locator('.map .node').nth(1).click()
@@ -74,7 +115,7 @@ try {
   await check('3,9')
   console.log('График, тетрадь и освоение проверены')
   await p.goto(base + '/about')
-  await check('Попробовать')
+  await check('Что будем решать?')
   const qr = await p.locator('.qr').getAttribute('src')
   const png = PNG.sync.read(Buffer.from(qr.split(',')[1], 'base64'))
   const decoded = jsQR(
@@ -83,7 +124,7 @@ try {
     png.height,
   ).data
   assert.equal(decoded, base + '/lesson/square')
-  const fresh = await b.newPage()
+  const fresh = await newPage()
   await fresh.goto(decoded)
   await fresh.getByText('Вычисли предел').waitFor({ timeout: 4000 })
   await fresh.close()
@@ -96,8 +137,118 @@ try {
     await p.evaluate(() => document.documentElement.scrollWidth),
     1440,
   )
+  const scale = () =>
+    p.evaluate(() =>
+      parseFloat(getComputedStyle(document.documentElement).fontSize),
+    )
+  assert(Math.abs((await scale()) - 16 * 1.18) < 0.01)
+  await click('На весь экран')
+  await p.waitForFunction(() => !!document.fullscreenElement)
+  await click('Свернуть')
+  await p.waitForFunction(() => !document.fullscreenElement)
+  await click('Развернуть график')
+  const dialog = p.locator('.chartDialog[open]')
+  await dialog.waitFor()
+  await p.mouse.move(1, 1)
+  await p.screenshot({ path: 'docs/screens/projector-chart.png' })
+  const control = dialog.locator('input[type="range"]').last()
+  const before = await control.inputValue()
+  await control.press('ArrowRight')
+  const after = await control.inputValue()
+  assert.notEqual(before, after)
+  await p.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  assert.equal(
+    await p.locator('.graph > .slider input[type="range"]').last().inputValue(),
+    after,
+  )
+  await p.locator('.projectorBar').waitFor()
+  for (const id of ['square', 'area']) {
+    await p.setViewportSize({ width: 320, height: 740 })
+    await p.goto(base + '/theory/' + id)
+    await click('Развернуть график')
+    await dialog.locator('.chart').waitFor()
+    const fits = await dialog.evaluate(async (el) => {
+      await document.fonts.ready
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r)),
+      )
+      const formula = el.querySelector('.math')
+      return (
+        formula.scrollWidth <= formula.clientWidth + 2 &&
+        el.scrollWidth <= el.clientWidth + 1 &&
+        el.querySelector('.slider:last-child').getBoundingClientRect().bottom <=
+          el.getBoundingClientRect().bottom + 1
+      )
+    })
+    assert(fits, 'Формула или ползунок за краем графика ' + id)
+    await click('Свернуть график')
+  }
+  await p.goto(base + '/case/continuity')
+  await p.locator('.math').first().waitFor()
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await p.setViewportSize({ width, height: 810 })
+    const cut = await p.evaluate(async () => {
+      await document.fonts.ready
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r)),
+      )
+      return [
+        document.documentElement,
+        ...document.querySelectorAll('.math'),
+      ].filter(
+        (el) => el.clientWidth > 0 && el.scrollWidth - el.clientWidth > 2,
+      ).length
+    })
+    assert.equal(cut, 0, 'Обрезана формула при ширине ' + width)
+  }
+  await p.reload()
+  await p.locator('.projectorBar').waitFor()
   await click('Выключить режим проектора')
-  console.log('QR и проектор')
+  assert.equal(await scale(), 16)
+  const demo = await newPage({
+    viewport: { width: 1366, height: 850 },
+    reducedMotion: 'reduce',
+  })
+  demo.setDefaultTimeout(4500)
+  const variant = base + '/practice/root?variant=16'
+  await demo.goto(variant)
+  await demo.locator('.generatorSelect').waitFor()
+  await demo.evaluate(() => document.fonts.ready)
+  await demo.screenshot({ path: 'docs/screens/generator.png' })
+  await demo.locator('.generatorForm button.primary').click()
+  await demo.locator('.answer input').fill('−5')
+  await demo.locator('.projectorOpen').click()
+  assert.equal(await demo.locator('.answer input').inputValue(), '−5')
+  await demo.locator('.phoneButton').click()
+  const img = await demo.locator('.phoneDialog .qr').getAttribute('src')
+  const variantQr = PNG.sync.read(Buffer.from(img.split(',')[1], 'base64'))
+  assert.equal(
+    jsQR(
+      new Uint8ClampedArray(variantQr.data),
+      variantQr.width,
+      variantQr.height,
+    ).data,
+    variant,
+  )
+  await demo.keyboard.press('Escape')
+  await demo.locator('.phoneDialog').waitFor({ state: 'hidden' })
+  await demo.locator('.projectorExit').click()
+  assert.equal(await demo.locator('.answer input').inputValue(), '−5')
+  await demo.goto(base + '/lesson/square')
+  await demo.getByRole('button', { name: 'Не знаю, с чего начать' }).click()
+  await demo.locator('.choices button').nth(1).click()
+  const step = demo.getByText('Как разложить', { exact: false }).first()
+  await step.waitFor()
+  await demo.locator('.projectorOpen').click()
+  await step.waitFor()
+  await demo.keyboard.press('Escape')
+  await demo.locator('.projectorOpen').waitFor()
+  await step.waitFor()
+  await demo.close()
+  console.log(
+    'Проектор · масштаб, полноэкранный режим, график, шаг, ответ и QR варианта',
+  )
   await p.goto(base + '/lesson/root')
   await check('Твой ответ')
   await p.locator('.answer input').fill('−')
@@ -116,10 +267,10 @@ try {
   await check('Твой ответ')
   for (const w of [360, 380, 390, 768, 1024, 1216, 1440]) {
     await p.setViewportSize({ width: w, height: 816 })
-    for (const path of ['/lesson/root', '/', '/lesson/square']) {
+    for (const path of ['/lesson/root', '/home', '/lesson/square']) {
       await p.goto(base + path)
       await p.locator('header').waitFor()
-      if (path !== '/') await check('Твой ответ')
+      if (path !== '/home') await check('Твой ответ')
       await p.evaluate(() => document.fonts.ready)
       const size = await p.evaluate(() => [
         document.documentElement.scrollWidth,
@@ -130,7 +281,9 @@ try {
       assert((size[1] || 0) <= 2, JSON.stringify({ w, path, size }))
       assert(size[0] <= w)
       if (path === '/lesson/root' || w === 380 || w === 1216)
-        await shot((path === '/' ? 'home' : path.split('/').pop()) + '-' + w)
+        await shot(
+          (path === '/home' ? 'home' : path.split('/').pop()) + '-' + w,
+        )
     }
   }
   await p.setViewportSize({ width: 360, height: 816 })
@@ -144,13 +297,13 @@ try {
     360,
   )
   console.log('Адаптация')
-  const phone = await b.newPage({
+  const phone = await newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
   })
   phone.setDefaultTimeout(5000)
-  await phone.goto(base)
+  await phone.goto(base + '/home')
   await phone.locator('.hero .skip').tap()
   await phone.locator('.answer input').waitFor()
   assert.equal(new URL(phone.url()).pathname, '/lesson/square')
@@ -179,7 +332,7 @@ try {
   await phone.locator('.final').waitFor()
   await phone.context().setOffline(false)
   await phone.locator('.status').waitFor({ state: 'hidden', timeout: 10000 })
-  await phone.goto(base)
+  await phone.goto(base + '/home')
   await phone.getByText('2 из 3').first().waitFor()
   await phone.reload()
   await phone.getByText('2 из 3').first().waitFor()
@@ -243,7 +396,7 @@ try {
   await click('Создать профиль')
   await click('Получить код')
   const code = await p.getByText(/^[0-9]{8}$/).innerText()
-  const second = await b.newPage({
+  const second = await newPage({
     viewport: { width: 380, height: 816 },
     hasTouch: true,
     isMobile: true,
@@ -263,18 +416,19 @@ try {
   await second.close()
   console.log('Перенос между двумя раздельными сессиями')
   await p.goto(base + '/plan')
+  await p.locator('.helperPanel summary').click()
   await p
     .getByLabel('Запрос планировщику')
     .fill('До РК-1 три дня. Сегодня есть 10 минут, завтра 20, потом 15')
   await click('Предложить план')
-  await click('Принять')
+  await click('Сохранить план')
   await check('Текущий план')
   await p.getByLabel('Запрос планировщику').fill('Завтра смогу только 5 минут')
   await click('Предложить план')
   await check('20 → 5')
   await click('Отмена')
   await check('20 мин')
-  await p.goto(base + '/')
+  await p.goto(base + '/home')
   await p.reload()
   await check('План на сегодня')
   await click('Генератор задач')
@@ -284,21 +438,28 @@ try {
   await check('Мой прогресс')
   assert.equal(await p.locator('.bell').count(), 0)
   console.log('План, отмена и новые упражнения')
-  const clean = await b.newPage({
+  const clean = await newPage({
     viewport: { width: 380, height: 816 },
     hasTouch: true,
   })
   clean.setDefaultTimeout(4000)
-  await clean.goto(base)
+  await clean.goto(base + '/home')
   await clean.locator('header').waitFor()
-  await clean.screenshot({ path: 'docs/screens/start-mobile.png' })
+  const phoneShot = async (name) => {
+    await clean.evaluate(() => document.fonts.ready)
+    await clean.screenshot({
+      path: 'docs/screens/' + name + '-mobile.png',
+      animations: 'disabled',
+    })
+  }
+  await phoneShot('start')
   await clean.goto(base + '/profile')
   await clean.locator('.accountTabs').waitFor()
   await clean.screenshot({
     path: 'docs/screens/profile-mobile.png',
     fullPage: true,
   })
-  await clean.goto(base)
+  await clean.goto(base + '/home')
   await clean.locator('header').waitFor()
   const keys = async (v) => {
     await clean.locator('.answer input').fill(v)
@@ -311,10 +472,15 @@ try {
     [3, '10', '−8'],
   ]) {
     await clean.locator('.map .node').nth(idx).click()
+    if (idx === 1) {
+      await clean.locator('.answer input').waitFor()
+      await phoneShot('lesson')
+    }
     await keys(a1)
     await clean.getByText('Реши самостоятельно').waitFor()
     await keys(a2)
     await clean.locator('.final').waitFor()
+    if (idx === 1) await phoneShot('complete')
     await clean.locator('.final .primary').click()
     await clean
       .getByText(Math.min(idx + 1, 3) + ' из 3')
@@ -336,6 +502,7 @@ try {
     .first()
     .waitFor()
   await clean.close()
+  assert.deepEqual(errors, [])
   console.log('Полный маршрут · 0/3 → 3/3 и две дополнительные темы')
 } finally {
   await b.close()

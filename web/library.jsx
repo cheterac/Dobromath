@@ -1,5 +1,14 @@
-import { Shuffle, Play, BookOpen, ChevronRight, Dices } from 'lucide-react'
-import React, { useState } from 'react'
+import { prefix } from './platform.js'
+import { Select } from './select.jsx'
+import {
+  Shuffle,
+  Play,
+  BookOpen,
+  ChevronRight,
+  Dices,
+  Check,
+} from 'lucide-react'
+import React, { useEffect, useState } from 'react'
 import { topics } from '../shared/topics.js'
 import {
   names,
@@ -8,8 +17,11 @@ import {
   practice,
   exercises,
   variants,
+  baseCount,
+  numberedRound,
 } from '../shared/catalog.js'
-import { envelope } from '../shared/study.js'
+import { types, typeIndex } from '../shared/families.js'
+import { envelope, solvedVariants } from '../shared/study.js'
 import { Graph } from './graph.jsx'
 import { MathText } from './ui.jsx'
 const all = Object.keys(topics)
@@ -65,23 +77,23 @@ export function Library({ go, open }) {
           <div className="fields">
             <label>
               Тема
-              <select value={topic} onChange={(e) => T(e.target.value)}>
+              <Select value={topic} onChange={(e) => T(e.target.value)}>
                 <option value="">Все темы</option>
                 {(mode === 'lesson' ? tasks : all).map((k) => (
                   <option key={k} value={k}>
                     {names[k]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Контроль
-              <select value={goal} onChange={(e) => G(e.target.value)}>
+              <Select value={goal} onChange={(e) => G(e.target.value)}>
                 <option value="">Все</option>
                 {[...new Set(all.map((k) => topics[k].control))].map((k) => (
                   <option key={k}>{k}</option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           <small>Доступно · {list.length}</small>
@@ -281,6 +293,18 @@ export function Topic({ id, s, go, open, act, area }) {
   )
 }
 
+const roundNumbers = Array.from({ length: variants }, (_, n) => n)
+const ofType = (type) => roundNumbers.filter((n) => typeIndex(n) === type)
+const roundKey = (topic) => 'generatorRoundV2:' + topic
+function initialRound(s, topic) {
+  const run = s.runs[topic]
+  const saved = localStorage.getItem(roundKey(topic))
+  if (saved !== null && roundNumbers.includes(Number(saved)))
+    return Number(saved)
+  if (run && !run.finished && numberedRound(run)) return run.round
+  return baseCount
+}
+
 export function Generator({ s, id, open, busy, go }) {
   const [topic, T] = useState(
     exercises.includes(id)
@@ -289,16 +313,38 @@ export function Generator({ s, id, open, busy, go }) {
         ? s.selected
         : 'square',
   )
-  const [round, R] = useState(
-    () => Number(localStorage.getItem('generatorRound')) % variants || 0,
-  )
+  const [round, R] = useState(() => {
+    const linked =
+      Number(new URLSearchParams(location.search).get('variant')) - 1
+    return roundNumbers.includes(linked) ? linked : initialRound(s, topic)
+  })
+  useEffect(() => {
+    history.replaceState(
+      history.state,
+      '',
+      prefix + '/practice/' + topic + '?variant=' + (round + 1),
+    )
+  }, [topic, round])
+  const selectTopic = (next) => {
+    T(next)
+    R(initialRound(s, next))
+  }
   const changeRound = (n) => {
     R(n)
-    localStorage.setItem('generatorRound', n)
+    localStorage.setItem(roundKey(topic), n)
   }
+  const type = typeIndex(round)
+  const group = ofType(type)
+  const solved = solvedVariants(s)
+  const completed = solved[topic]
   const current = s.runs[topic]
-  const resume = current && !current.finished && current.round === round
+  const resume =
+    current &&
+    !current.finished &&
+    numberedRound(current) &&
+    current.round === round
   const start = () => {
+    localStorage.setItem(roundKey(topic), round)
     if (resume) return open(topic)
     if (
       current &&
@@ -321,40 +367,97 @@ export function Generator({ s, id, open, busy, go }) {
         <div className="generatorSelect">
           <label>
             Тема
-            <select value={topic} onChange={(e) => T(e.target.value)}>
+            <Select
+              aria-label="Тема"
+              value={topic}
+              onChange={(e) => selectTopic(e.target.value)}
+            >
               {exercises.map((k) => (
                 <option key={k} value={k}>
                   {names[k]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
+            Тип задачи
+            <Select
+              aria-label="Тип задачи"
+              value={type}
+              onChange={(e) => {
+                const rounds = ofType(Number(e.target.value))
+                changeRound(rounds.find((n) => !completed.has(n)) ?? rounds[0])
+              }}
+            >
+              {['Базовые варианты', ...types[topic]].map((title, i) => (
+                <option key={title} value={i - 1}>
+                  {title}
+                  {ofType(i - 1).every((n) => completed.has(n)) ? ' ✓' : ''}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className={completed.has(round) ? 'variantSolved' : ''}>
             Вариант
-            <select
+            <Select
+              aria-label="Вариант"
               value={round}
               onChange={(e) => changeRound(+e.target.value)}
             >
-              {Array.from({ length: variants }, (_, n) => (
-                <option value={n} key={n}>
+              {roundNumbers.map((n) => (
+                <option
+                  className={completed.has(n) ? 'solvedOption' : ''}
+                  value={n}
+                  key={n}
+                >
                   № {n + 1}
+                  {completed.has(n) ? ' ✓' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <button
             className="tag"
-            onClick={() =>
-              changeRound(
-                (round + 1 + Math.floor(Math.random() * (variants - 1))) %
-                  variants,
-              )
-            }
+            onClick={() => {
+              const pool = roundNumbers.filter((n) => n !== round)
+              const fresh = pool.filter((n) => !completed.has(n))
+              const candidates = fresh.length ? fresh : pool
+              const different = candidates.filter((n) => typeIndex(n) !== type)
+              const options = different.length ? different : candidates
+              changeRound(options[Math.floor(Math.random() * options.length)])
+            }}
           >
             <Dices size={19} />
             Другой вариант
           </button>
         </div>
+        {(type !== -1 || completed.size > 0) && (
+          <div className="variantProgress">
+            <span>Варианты этого типа</span>
+            <div>
+              {group.map((n) => (
+                <button
+                  key={n}
+                  className={
+                    'roundTile ' + (completed.has(n) ? 'solvedTile' : '')
+                  }
+                  aria-pressed={round === n}
+                  aria-label={
+                    'Вариант ' + (n + 1) + (completed.has(n) ? ', решён' : '')
+                  }
+                  onClick={() => changeRound(n)}
+                >
+                  {n + 1}
+                </button>
+              ))}
+            </div>
+            {completed.size > 0 && (
+              <small>
+                Решено по теме {completed.size} из {variants}
+              </small>
+            )}
+          </div>
+        )}
         <div className="exercisePreview" key={topic + round}>
           {[0, 1].map((stage) => {
             const q = practice(topic, { round, extra: 0, stage })
@@ -373,7 +476,11 @@ export function Generator({ s, id, open, busy, go }) {
         <div className="actions">
           <button className="primary" disabled={busy} onClick={start}>
             <Play size={18} />
-            {resume ? 'Продолжить решение' : 'Решить вариант'}
+            {resume
+              ? 'Продолжить решение'
+              : completed.has(round)
+                ? 'Решить ещё раз'
+                : 'Решить вариант'}
           </button>
           {topics[topic] && (
             <button className="tag" onClick={() => go('theory/' + topic)}>
@@ -393,13 +500,22 @@ export function Generator({ s, id, open, busy, go }) {
         {exercises.map((k) => (
           <button
             key={k}
+            className={s.done[k]?.length ? 'topicComplete' : 'topicPick'}
             aria-pressed={topic === k}
             onClick={() => {
-              T(k)
+              selectTopic(k)
               scrollTo(0, 0)
             }}
           >
-            {names[k]}
+            <span>{names[k]}</span>
+            {!!s.done[k]?.length && (
+              <span className="topicMark" aria-label="Тема пройдена">
+                <Check size={16} strokeWidth={3} />
+                {solved[k].size > 0
+                  ? solved[k].size + '/' + variants
+                  : 'Готово'}
+              </span>
+            )}
             <ChevronRight size={18} />
           </button>
         ))}

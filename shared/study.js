@@ -7,6 +7,7 @@ import {
   practice,
   exercises,
   variants,
+  baseCount,
   readNumber,
   signed,
 } from './catalog.js'
@@ -170,6 +171,33 @@ export function widget(s, now = Date.now()) {
         : 'Открой карту',
   }
 }
+// Derive the history from final answers, including runs saved before the
+// progress markers were added. Opening a new run does not erase the old one.
+export function solvedVariants(s) {
+  const solved = Object.fromEntries(exercises.map((k) => [k, new Set()]))
+  for (const a of s.attempts) {
+    if (
+      !a.ok ||
+      a.help ||
+      a.stage !== 1 ||
+      a.step !== 'answer' ||
+      typeof a.task !== 'string'
+    )
+      continue
+    const [id, index, stage, , skill, bank] = a.task.split('.')
+    if (
+      id === a.lesson &&
+      stage === '1' &&
+      id === skill &&
+      exercises.includes(id) &&
+      /^\d+$/.test(index) &&
+      Number(index) < variants &&
+      (Number(index) < baseCount || bank === 'v2')
+    )
+      solved[id].add(Number(index))
+  }
+  return solved
+}
 export function errors(s) {
   return s.attempts
     .filter((a) => !a.ok && !a.pending)
@@ -251,6 +279,7 @@ const message = (q, step, v) => {
       return 'Раскрой скобки. Получился ли тот же свободный член?'
     return step.error
   }
+  if (q.family) return 'Проверь вычисления. ' + q.tip
   if (q.skill === 'sub' && q.num === '3x+1')
     return 'Сначала вычисли 3 · (' + signed(q.a) + '). Затем прибавь единицу.'
   if (q.skill === 'root' && Number(v) === -q.answer)
@@ -391,6 +420,7 @@ export function apply(s, e) {
         id === 'review' ? (reference ? 'square' : recommend(s).skill) : id
       r = s.runs[id] = {
         round: r ? r.round + 1 : 0,
+        bank: 2,
         stage: 0,
         index: 0,
         extra: 0,
@@ -429,11 +459,17 @@ export function apply(s, e) {
   if (step)
     assert(Number.isInteger(value) && typeof step.options[value] === 'string')
   else assert(typeof value === 'string')
-  const evaluated = step ? null : readNumber(value)
+  const outcome = !step && q.outcomes?.find((option) => option.label === value)
+  if (!step && q.outcomes) assert(outcome, 'Выбери поведение функции.')
+  const evaluated = step || outcome ? null : readNumber(value)
   if (evaluated?.error) return { format: evaluated.error }
-  const ok = step ? value === step.correct : evaluated.matches(q.answer)
+  const ok = step
+    ? value === step.correct
+    : outcome
+      ? value === q.answer
+      : evaluated.matches(q.answer)
   let note = ok ? step?.rule || 'Верно' : message(q, step, value)
-  if (!ok && !step && q.skill === 'square' && r.index === 3)
+  if (!ok && !step && !q.family && q.skill === 'square' && r.index === 3)
     note = 'Пересчитай сумму ' + signed(q.a) + ' + (' + signed(q.a) + ').'
   const a = {
     ...e,
@@ -441,8 +477,9 @@ export function apply(s, e) {
     day,
     skill: q.skill,
     tex: q.tex,
+    prompt: q.prompt,
     source: q.source,
-    answer: step ? step.options[value] : value,
+    answer: step ? step.options[value] : (outcome?.tex ?? value),
     rule: step?.rule || q.tip,
     help: r.help,
     note,
@@ -450,7 +487,7 @@ export function apply(s, e) {
     stage: r.stage,
     solution: q.solution,
   }
-  if (!ok && step && ranges[q.skill])
+  if (!ok && step && !q.family && ranges[q.skill])
     a.params =
       q.skill === 'square' ? { a: q.a, u: q.a - 0.1 } : initial(q.skill)
   s.attempts.push(a)
@@ -492,6 +529,7 @@ export function tutor(s, id, question, input) {
   let text = step?.tip || q.tip
   if (last && !last.ok) text = last.note
   if (
+    !q.family &&
     /минус|знак|почему|проще/i.test(question) &&
     q.skill === 'root' &&
     (!last || last.step !== 'answer' || last.ok || /минус|знак/i.test(question))
@@ -501,23 +539,46 @@ export function tutor(s, id, question, input) {
       q.solution[1].split('=').slice(0, 1).join('').replaceAll('-', '−') +
       '?'
   }
-  if (/формул|проще|минус/.test(question.toLowerCase()) && q.skill === 'square')
+  if (
+    !q.family &&
+    /формул|проще|минус/.test(question.toLowerCase()) &&
+    q.skill === 'square'
+  )
     text = 'a² − b² = (a − b)(a + b). Какой член исчезает при раскрытии скобок?'
-  if (/похож/i.test(question) && !extraNames[q.skill])
+  if (!q.family && /похож/i.test(question) && !extraNames[q.skill])
     text = {
       sub: 'При x → 1 найди предел x² + 3. Что подставишь вместо x?',
       root: 'Для √(1+8x) − √(1−8x) какая сумма будет сопряжённой?',
       square: 'Разложи x² − 100. Какие множители получатся?',
       cancel: 'В дроби (x−7)²/(x−7) сколько пар можно сократить?',
     }[q.skill]
-  const full = /разбор|решение|подроб/i.test(question)
+  const similar =
+    q.family && /похож/i.test(question)
+      ? practice(id, { ...r, extra: r.extra + 2 })
+      : null
+  const full =
+    /^(?:разбор|решение)[.!?\s]*$|(?:покажи|показать|дай|напиши|приведи|хочу|нужен|нужно|можно)\s+(?:(?:подробн|полн|пошагов)\p{L}*\s+)?(?:разбор|решение)|разбери\s+(?:задачу|пример|по шагам)|реши\s+(?:подробно|по шагам|задачу|пример)/iu.test(
+      question.trim(),
+    ) &&
+    !/(?:не\s+(?:давай|показ|решай|выдавай)|без\s+(?:(?:полн|готов)\p{L}*\s+)?(?:решения|ответа|разбора))/iu.test(
+      question,
+    )
   return {
-    text: full ? 'Разберём переходы. ' + (step?.rule || q.tip) : text,
-    lines: full ? q.solution : [],
+    text: similar
+      ? 'Похожий пример. ' + similar.prompt
+      : full
+        ? 'Разберём переходы. ' + (step?.rule || q.tip)
+        : text,
+    lines: similar
+      ? [similar.tex, ...similar.solution]
+      : full
+        ? q.solution
+        : [],
     source: q.source,
     context: {
       goal: s.plan?.target || 'РК-1',
       formula: q.tex,
+      prompt: q.prompt,
       step: step?.label || 'Итог',
       input,
       prior: prior.slice(-8).map((a) => [a.answer, a.ok]),

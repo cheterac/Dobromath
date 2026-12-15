@@ -15,8 +15,8 @@ struct Entry: TimelineEntry {
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> Entry { Entry(date: Date(), data: nil) }
     func current() -> Entry {
-        let text = UserDefaults(suiteName: "group.ru.dobromath.study")?.string(forKey:"snapshot") ?? ""
-        return Entry(date: Date(), data: try? JSONDecoder().decode(Snapshot.self, from: Data(text.utf8)))
+        let snapshot = WidgetSnapshot.read().flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }
+        return Entry(date: Date(), data: snapshot)
     }
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) { completion(current()) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {

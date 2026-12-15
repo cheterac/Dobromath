@@ -10,7 +10,13 @@ import { native, api, snapshot, schedule } from './platform.js'
 import { CapacitorHttp } from '@capacitor/core'
 export { native }
 export const base = window.DOBRO_API || api
-const cache = 'dobromath.v1'
+// The installed apps already store this VPS's sessions and offline work
+// under its original URL. Keep that key across the production domain change.
+const storageBase =
+  native && base === 'https://dobromath.online'
+    ? 'https://art14st.clodocd.com/dobromath'
+    : base
+const cache = 'dobromath.v1' + (storageBase ? ':' + storageBase : '')
 let data = JSON.parse(localStorage.getItem(cache) || 'null') || {
   state: freshState(),
   queue: [],
@@ -36,7 +42,15 @@ function update(value) {
   snapshot(data.logout || data.expired ? null : widget(data.state))
   watching(data)
 }
+class ConnectionError extends Error {}
+
 async function request(e) {
+  const slow = [
+    'ask',
+    'passwordLogin',
+    'telegramRegister',
+    'telegramReset',
+  ].includes(e.op)
   if (native) {
     const r = await CapacitorHttp.post({
       url: base + '/api',
@@ -45,10 +59,11 @@ async function request(e) {
         Authorization: 'Bearer ' + (data.token || ''),
         'Content-Type': 'application/json',
       },
-      connectTimeout: 4000,
+      // On iOS Capacitor uses connectTimeout for the entire URL request.
+      connectTimeout: slow ? 18000 : 6000,
       readTimeout: 20000,
     }).catch(() => {
-      throw TypeError('Нет связи')
+      throw new ConnectionError('Нет связи')
     })
     if (r.status === 401) update({ expired: true })
     if (r.status !== 200)
@@ -64,9 +79,14 @@ async function request(e) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(e),
-    signal: AbortSignal.timeout(e.op === 'ask' ? 18000 : 5000),
+    signal: AbortSignal.timeout(slow ? 18000 : 5000),
+  }).catch(() => {
+    throw new ConnectionError('Нет связи')
   })
-  const json = await res.json()
+  const json = await res.json().catch((err) => {
+    if (err instanceof SyntaxError) throw err
+    throw new ConnectionError('Нет связи')
+  })
   if (!res.ok) {
     if (res.status === 401) update({ expired: true })
     throw Object.assign(Error(json.error), { status: res.status })
@@ -79,6 +99,25 @@ export function drafts(clear = false) {
       if (k.startsWith('input.')) localStorage.removeItem(k)
 }
 async function online(e) {
+  if (e.op === 'telegramRegister' || e.op === 'telegramReset') {
+    const result = await request(e)
+    if (
+      e.op === 'telegramReset' &&
+      data.state.telegramAccount &&
+      data.state.name === '@' + result.username
+    ) {
+      drafts(true)
+      update({
+        token: null,
+        state: freshState(),
+        expired: false,
+        logout: true,
+        queue: [],
+        conflicts: [],
+      })
+    }
+    return result
+  }
   if (!data.token) {
     const r = await request({ op: 'guest' })
     update(
@@ -113,6 +152,20 @@ async function online(e) {
       throw err
     }
   }
+  if (e.op === 'passwordLogin') {
+    const { token } = await request(e)
+    localStorage.removeItem('speed')
+    drafts(true)
+    update({
+      token,
+      state: freshState(),
+      queue: [],
+      conflicts: [],
+      expired: false,
+      logout: false,
+    })
+    e = { op: 'get' }
+  }
   const out = await request(e)
   if (out.logout) {
     localStorage.removeItem('speed')
@@ -140,6 +193,7 @@ async function online(e) {
     token: token || data.token,
     ai,
     bot,
+    telegramAuth: out.telegramAuth,
     offline: false,
     logout: false,
     expired: false,
@@ -151,13 +205,7 @@ export function execute(e) {
     try {
       return await online(e)
     } catch (err) {
-      if (err.status || err.cause) throw err
-      if (
-        !(err instanceof TypeError) &&
-        err.name !== 'TimeoutError' &&
-        err.name !== 'AbortError'
-      )
-        throw err
+      if (!(err instanceof ConnectionError)) throw err
       update({ offline: true })
       if (e.op === 'get') return data
       if (
@@ -202,4 +250,4 @@ export function newSession() {
   return execute({ op: 'get' })
 }
 if (!native && 'serviceWorker' in navigator)
-  navigator.serviceWorker.register('/sw.js').catch(() => {})
+  navigator.serviceWorker.register(api + '/sw.js').catch(() => {})

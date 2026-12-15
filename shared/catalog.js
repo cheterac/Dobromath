@@ -1,3 +1,5 @@
+import { baseCount, familyTask, variants } from './families.js'
+export { baseCount, variants } from './families.js'
 import { extended, extraNames } from './topics.js'
 export const route = ['sub', 'square', 'root', 'review', 'exam']
 export const names = {
@@ -9,7 +11,6 @@ export const names = {
   exam: 'Мини-РК',
   cancel: 'Сокращение множителей',
 }
-export const variants = 12
 export const exercises = [
   'sub',
   'square',
@@ -28,7 +29,7 @@ export const controls = {
   'РК-1': {
     file: 'MA_1s_All_RK1_Подг (2026).pdf',
     topics:
-      'Определения и пределы по Коши · сравнение функций · непрерывность и разрывы · образцы билетов на с. 3',
+      'Определения и пределы по Коши · сравнение функций · непрерывность и разрывы',
     pages: '1–3',
     lessons: [...route.slice(0, 3), 'order', 'continuity', 'review', 'exam'],
   },
@@ -290,37 +291,47 @@ export function cancel(a) {
     a === 1 ? seminar : original,
   )
 }
+// Before the numbered bank expanded, automatic lessons could already have
+// a high round number. Keep those in-progress problems on their old formula.
+export const numberedRound = (run) =>
+  run.round < variants &&
+  (run.round < baseCount || !run.skill || !!run.variantId || run.bank === 2)
+
 export function practice(id, run) {
   const { stage, round, extra, skill } = run
   const n = round * 2 + stage + extra * 3
   const fresh = (n % 2 ? -1 : 1) * ((n % 80) + 3)
   const lesson = id === 'review' ? skill : id
   let q
-  switch (lesson) {
-    case 'sub':
-      q = substitution(id === 'sub' && n < 2 ? [2, -2][n] : fresh, stage)
-      break
-    case 'square':
-      q = square(
-        id === 'review'
-          ? n < 2
-            ? [5, -4][n]
-            : fresh + Math.sign(fresh) * 3
-          : n < 2
-            ? [2, -3][n]
-            : fresh,
-      )
-      break
-    case 'root':
-      q = conjugate(id === 'root' && n < 2 ? [-1, 2][n] : fresh)
-      break
-    case 'cancel':
-      q = cancel(id === 'review' ? n + 4 : n + 1)
-      break
-    default:
-      q = extended(lesson, n)
-  }
-  if (lesson === 'sub')
+  if (id !== 'review' && round >= baseCount && numberedRound(run)) {
+    q = familyTask(lesson, round, stage, extra)
+    q.minutes = minutes[lesson]
+  } else
+    switch (lesson) {
+      case 'sub':
+        q = substitution(id === 'sub' && n < 2 ? [2, -2][n] : fresh, stage)
+        break
+      case 'square':
+        q = square(
+          id === 'review'
+            ? n < 2
+              ? [5, -4][n]
+              : fresh + Math.sign(fresh) * 3
+            : n < 2
+              ? [2, -3][n]
+              : fresh,
+        )
+        break
+      case 'root':
+        q = conjugate(id === 'root' && n < 2 ? [-1, 2][n] : fresh)
+        break
+      case 'cancel':
+        q = cancel(id === 'review' ? n + 4 : n + 1)
+        break
+      default:
+        q = extended(lesson, n)
+    }
+  if (lesson === 'sub' && !q.family)
     q.steps = [
       choice(
         'plug',
@@ -332,7 +343,15 @@ export function practice(id, run) {
         'Подставь указанную точку вместо каждого x.',
       ),
     ]
-  q.id = [id, round, stage, extra, lesson, run.variantId]
+  q.id = [
+    id,
+    round,
+    stage,
+    extra,
+    lesson,
+    q.family ? 'v2' : null,
+    run.variantId,
+  ]
     .filter((v) => v != null)
     .join('.')
   return q

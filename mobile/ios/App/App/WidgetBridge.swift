@@ -12,10 +12,10 @@ class StudyWidget: CAPPlugin, CAPBridgedPlugin {
     let jsName = "StudyWidget"
     let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "sync", returnType: CAPPluginReturnPromise)]
     @objc func sync(_ call: CAPPluginCall) {
-        let group = UserDefaults(suiteName: "group.ru.dobromath.study")
-        let value = call.getString("value") ?? ""
-        if value.isEmpty { group?.removeObject(forKey: "snapshot") }
-        else { group?.set(value, forKey: "snapshot") }
+        guard WidgetSnapshot.write(call.getString("value") ?? "") else {
+            call.reject("Не удалось обновить виджет")
+            return
+        }
         WidgetCenter.shared.reloadTimelines(ofKind: "Today")
         call.resolve()
     }

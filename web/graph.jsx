@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useRef } from 'react'
+import { Expand, X } from 'lucide-react'
 import { ranges, initial, model, num } from '../shared/models.js'
 import { MathText } from './ui.jsx'
 const colors = ['#a03e24', '#005c64', '#544598']
@@ -19,23 +20,20 @@ function Plot({ g, u, onMove }) {
     <>
       <svg
         className="chart"
-        viewBox="0 0 560 292"
+        viewBox="-32 0 608 305"
         role="img"
         aria-label={
           labels.join(' и ') + '. Под графиком есть таблица значений.'
         }
         onPointerDown={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect()
+          const transform = e.currentTarget.getScreenCTM()
+          if (!transform) return
+          const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+            transform.inverse(),
+          )
           onMove(
             minX +
-              (maxX - minX) *
-                Math.min(
-                  1,
-                  Math.max(
-                    0,
-                    (((e.clientX - rect.x) * 560) / rect.width - 50) / 466,
-                  ),
-                ),
+              (maxX - minX) * Math.min(1, Math.max(0, (point.x - 50) / 466)),
           )
         }}
       >
@@ -57,14 +55,19 @@ function Plot({ g, u, onMove }) {
           </g>
         ))}
         <path
-          d={'M50 ' + Y(0) + 'H535 M' + X(0) + ' 248V22'}
+          d={
+            'M50 ' +
+            Y(0) +
+            'H535' +
+            (minX <= 0 && maxX >= 0 ? ' M' + X(0) + ' 248V22' : '')
+          }
           stroke="#191911"
           strokeWidth="1.7"
         />
         <text x="16" y="21">
           {g.unit}
         </text>
-        <text x="550" y="288" textAnchor="end">
+        <text x="562" y="298" textAnchor="end">
           {g.axis}
         </text>
         {g.shade &&
@@ -83,6 +86,7 @@ function Plot({ g, u, onMove }) {
           return (
             <g key={i} stroke={colors[i]} strokeWidth="3" fill="none">
               <path
+                className="curve"
                 strokeDasharray={i === 0 ? '9 5' : i === 2 ? '3 3' : ''}
                 d={rows
                   .map((t) => {
@@ -109,12 +113,22 @@ function Plot({ g, u, onMove }) {
                 .concat(i === 2 && g.formula.includes('sin') ? [0] : [])
                 .map((h) => (
                   <g key={h}>
-                    <circle cx={X(h)} cy={Y(fn(h)[i])} r="6" fill="white" />
+                    <circle
+                      className="hole"
+                      cx={X(h)}
+                      cy={Y(fn(h)[i])}
+                      r="6"
+                      fill="white"
+                    />
                     <text
                       fill={colors[i]}
                       stroke="none"
-                      x={X(h) + 10}
-                      y={Y(fn(h)[i]) - 9}
+                      className="pointLabel"
+                      textAnchor={X(h) > 330 ? 'end' : 'start'}
+                      x={X(h) + (X(h) > 330 ? -12 : 12)}
+                      y={
+                        Y(fn(h)[i]) + (i === 0 && Y(fn(h)[i]) < 226 ? 22 : -12)
+                      }
                     >
                       ({num(h)}, {num(fn(h)[i])})
                     </text>
@@ -122,6 +136,7 @@ function Plot({ g, u, onMove }) {
                 ))}
               {g.jump != null && i === 0 && (
                 <circle
+                  className="point"
                   cx={X(g.jump)}
                   cy={Y(fn(g.jump)[i])}
                   r={5}
@@ -129,7 +144,13 @@ function Plot({ g, u, onMove }) {
                 />
               )}
               {sample[i] != null && (
-                <circle cx={X(u)} cy={Y(sample[i])} r="4.5" fill={colors[i]} />
+                <circle
+                  className="point"
+                  cx={X(u)}
+                  cy={Y(sample[i])}
+                  r="4.5"
+                  fill={colors[i]}
+                />
               )}
             </g>
           )
@@ -140,7 +161,7 @@ function Plot({ g, u, onMove }) {
           strokeDasharray="3 4"
         />
       </svg>
-      <div className="legend">
+      <div className="chartLegend">
         {labels.map((l, i) => (
           <b key={i} style={{ color: colors[i] }}>
             {['┄', '━', '⋯'][i]} {l} · {num(sample[i])}
@@ -194,38 +215,87 @@ export function Graph({ id, start, onSave }) {
     if (key === 'a' && id === 'square') next.u = +(next.a - 0.1).toFixed(3)
     set(next)
   }
+  const dialog = useRef(null)
+  const [expanded, setExpanded] = useState(false)
+  const sliders = ranges[id].map(([key, title, lo, hi, step]) => (
+    <label key={key} className="slider">
+      {title}
+      <input
+        type="range"
+        min={
+          id === 'square' && key === 'u'
+            ? Math.min(p.u, Math.max(lo, p.a - 3))
+            : lo
+        }
+        max={
+          id === 'square' && key === 'u'
+            ? Math.max(p.u, Math.min(hi, p.a + 3))
+            : hi
+        }
+        step={step}
+        value={p[key]}
+        onChange={(e) => change(key, +e.target.value)}
+      />
+      <input
+        aria-label={title + ' числом'}
+        type="number"
+        step={step}
+        min={lo}
+        max={hi}
+        value={typing[key] ?? p[key]}
+        onBlur={() => T({})}
+        onChange={(e) => {
+          T({ [key]: e.target.value })
+          if (Number.isFinite(e.target.valueAsNumber))
+            change(key, e.target.valueAsNumber)
+        }}
+      />
+    </label>
+  ))
+  const plot = <Plot g={g} u={p.u} onMove={(n) => change('u', n)} />
   return (
     <section className="graph">
-      <MathText tex={g.formula} />
-      <Plot g={g} u={p.u} onMove={(n) => change('u', n)} />
+      <div className="graphHeading">
+        <MathText tex={g.formula} />
+        <button
+          className="roundControl"
+          aria-label="Развернуть график"
+          title="Развернуть график"
+          onClick={() => {
+            setExpanded(true)
+            dialog.current.showModal()
+          }}
+        >
+          <Expand size={21} />
+        </button>
+      </div>
+      {plot}
       <p>{g.detail}</p>
-      {ranges[id].map(([key, title, lo, hi, step]) => (
-        <label key={key} className="slider">
-          {title}
-          <input
-            type="range"
-            min={id === 'square' && key === 'u' ? p.a - 3 : lo}
-            max={id === 'square' && key === 'u' ? p.a + 3 : hi}
-            step={step}
-            value={p[key]}
-            onChange={(e) => change(key, +e.target.value)}
-          />
-          <input
-            aria-label={title + ' числом'}
-            type="number"
-            step={step}
-            min={lo}
-            max={hi}
-            value={typing[key] ?? p[key]}
-            onBlur={() => T({})}
-            onChange={(e) => {
-              T({ [key]: e.target.value })
-              if (Number.isFinite(e.target.valueAsNumber))
-                change(key, e.target.valueAsNumber)
-            }}
-          />
-        </label>
-      ))}
+      {sliders}
+      <dialog
+        className="chartDialog"
+        aria-label="График функции"
+        ref={dialog}
+        onClose={() => setExpanded(false)}
+      >
+        <div className="graphHeading">
+          <MathText tex={g.formula} />
+          <button
+            className="roundControl"
+            aria-label="Свернуть график"
+            title="Свернуть график"
+            onClick={() => dialog.current.close()}
+          >
+            <X size={22} />
+          </button>
+        </div>
+        {expanded && (
+          <>
+            {plot}
+            {sliders}
+          </>
+        )}
+      </dialog>
       <div className="actions">
         <button
           onClick={() => {

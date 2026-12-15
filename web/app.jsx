@@ -16,14 +16,20 @@ import 'katex/dist/katex.min.css'
 import '../tmp/theme.css'
 import './styles.css'
 import './controls.css'
+import './mobile.css'
+import './plan.css'
 import { topics } from '../shared/topics.js'
 import { route, names } from '../shared/catalog.js'
 import { summary, daysText, envelope } from '../shared/study.js'
 import { watch, get, execute, newSession, native } from './client.js'
 import { Home, Logo, Fire } from './ui.jsx'
 import { Prep, Notes, Plan, Profile } from './pages.jsx'
-import { platform, device, hasReminders } from './platform.js'
-import { About, Install } from './about.jsx'
+import { platform, device, hasReminders, appPath, prefix } from './platform.js'
+import { Login, TelegramSetup } from './account.jsx'
+import './welcome.css'
+import './projector.css'
+import { ProjectorBar, ProjectorButton, useProjector } from './projector.jsx'
+import { About, Install, PhoneButton } from './about.jsx'
 import { Generator, Topic } from './library.jsx'
 import { Speed, Tickets } from './timed.jsx'
 import { Lesson } from './lesson.jsx'
@@ -41,7 +47,7 @@ function App() {
     [page, P] = useState('home'),
     [notice, N] = useState(''),
     [undo, U] = useState(''),
-    [projector, J] = useState(localStorage.projector === 'true')
+    { projector, projectorMode } = useProjector()
   const [connected, setConnected] = useState(false)
   const lock = useRef(false)
   const s = data.state,
@@ -80,10 +86,6 @@ function App() {
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [s.prefs.channel, s.prefs.device, s.linked, data.bot])
-  function projectorMode() {
-    localStorage.projector = String(!projector)
-    J(!projector)
-  }
   async function act(e) {
     if (lock.current) return
     lock.current = true
@@ -103,9 +105,10 @@ function App() {
     }
   }
   function show(path, write = true) {
+    N('')
     P(path)
-    if (write && location.pathname !== '/' + path)
-      history.pushState(null, '', path === 'home' ? '/' : '/' + path)
+    if (write && appPath() !== '/' + path)
+      history.pushState(null, '', prefix + '/' + path)
     scrollTo(0, 0)
   }
   async function open(id, again = false, write = true, variant) {
@@ -131,9 +134,15 @@ function App() {
   }
   function navigate(path, write = true) {
     const exam = Object.values(get().state.tests || {}).find((x) => !x.report)
-    if (exam && path.replace(/^\//, '') !== 'tickets/' + exam.key)
+    if (
+      !path.startsWith('/telegram') &&
+      exam &&
+      path.replace(/^\//, '') !== 'tickets/' + exam.key
+    )
       return show('tickets/' + exam.key, write)
-    const p = path.replace(/^\//, '') || 'home'
+    const p =
+      path.replace(/^\//, '').replace(/\/$/, '') ||
+      (native || !get().state.demo ? 'home' : 'about')
     if (/^(theory|case)\//.test(p) && !Object.hasOwn(topics, p.split('/')[1]))
       return show('prep')
     if (p.startsWith('speed/')) return show('speed')
@@ -154,15 +163,28 @@ function App() {
     observer.observe(document.documentElement)
     watch(setData)
     async function init() {
-      await act({ op: 'get' })
-      await navigate(location.pathname, false)
+      if (
+        !appPath().startsWith('/telegram') &&
+        (native || get().token || !['/', '/about'].includes(appPath()))
+      )
+        await act({ op: 'get' })
+      await navigate(appPath(), false)
       R(true)
       platform(navigate, act)
     }
     init()
+    let refreshing = false
     const refresh = async () => {
-      if (!lock.current && !document.hidden && !get().logout)
+      if (
+        !refreshing &&
+        !lock.current &&
+        !document.hidden &&
+        !get().expired &&
+        (get().offline || (!get().logout && get().token)) &&
+        !appPath().startsWith('/telegram')
+      )
         try {
+          refreshing = true
           const r = await execute({ op: 'get' })
           if (
             !native &&
@@ -188,32 +210,57 @@ function App() {
           }
         } catch (e) {
           if (e.status !== 409) N(e.message)
+        } finally {
+          refreshing = false
         }
     }
     const timer = setInterval(refresh, 15000)
     addEventListener('online', refresh)
     addEventListener('focus', refresh)
-    window.onpopstate = () => navigate(location.pathname, false)
+    document.addEventListener('visibilitychange', refresh)
+    window.onpopstate = () => navigate(appPath(), false)
     return () => {
       clearInterval(timer)
       removeEventListener('online', refresh)
       removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
     }
   }, [])
   useEffect(() => {
-    document.documentElement.className =
-      (projector ? 'projector ' : '') + (s.prefs.reduce ? 'reduced' : '')
-  }, [projector, s.prefs.reduce])
-  if (data.expired)
+    document.documentElement.classList.toggle('reduced', !!s.prefs.reduce)
+  }, [s.prefs.reduce])
+  const variantPath =
+    area === 'lesson' && s.runs[id]?.variantId
+      ? '/practice/' + id + '?variant=' + (s.runs[id].round + 1)
+      : undefined
+  const toolbar = projector && (
+    <ProjectorBar exit={projectorMode}>
+      {area === 'home' && (
+        <button className="showPractice" onClick={() => navigate('practice')}>
+          <Shuffle size={20} />
+          Генератор задач
+        </button>
+      )}
+      {!native && !['login', 'telegram'].includes(area) && (
+        <PhoneButton
+          publicUrl={data.publicUrl}
+          page={page}
+          variantPath={variantPath}
+        />
+      )}
+    </ProjectorBar>
+  )
+  if (data.expired && !appPath().startsWith('/telegram'))
     return (
       <main className="panel page">
+        {toolbar}
         <h1>Сессия истекла</h1>
-        <p>Войди снова по одноразовому коду.</p>
+        <p>Войди в профиль заново.</p>
         <button
           className="primary"
           onClick={async () => {
             await newSession()
-            show('profile')
+            show('login')
           }}
         >
           Войти
@@ -258,17 +305,39 @@ function App() {
       notes: Notes,
       lesson: Lesson,
     }[area] || Home
+  if (['about', 'login', 'telegram'].includes(area)) {
+    const Standalone =
+      area === 'about' ? About : area === 'telegram' ? TelegramSetup : Login
+    return (
+      <main className="standalone" id="content">
+        {toolbar}
+        <Standalone
+          key={page}
+          {...props}
+          error={notice}
+          clearError={() => N('')}
+        />
+      </main>
+    )
+  }
   return (
     <>
       <a className="jump" href="#content">
         Перейти к содержимому
       </a>
       <nav>
-        <Logo />
+        <button
+          className="brandLink"
+          onClick={() => navigate('about')}
+          aria-label="О проекте Dobromath"
+        >
+          <Logo />
+        </button>
         <div className="links">
           {nav.map(([key, title, Icon]) => (
             <button
               key={key}
+              title={title}
               onClick={() => navigate(key)}
               aria-current={key === active ? 'page' : undefined}
             >
@@ -290,63 +359,85 @@ function App() {
         </div>
       </nav>
       <main id="content" tabIndex="-1">
-        <header>
-          <Logo />
-          <div className="crumb">
-            <span>Математический анализ</span>
-            <ChevronRight size={16} />
-            <b>
-              {names[id] ||
-                {
-                  about: 'О проекте',
-                  install: 'Установка',
-                  practice: 'Генератор задач',
-                  home: 'ИУ5 · 1 семестр',
-                  speed: 'На время',
-                  tickets: 'Пробные РК',
-                }[area] ||
-                nav.find(([k]) => k === area)?.[1] ||
-                'Подготовка'}
-            </b>
-          </div>
-          {area === 'home' && (
+        {projector ? (
+          toolbar
+        ) : (
+          <header>
             <button
-              className="practiceShortcut"
-              onClick={() => navigate('practice')}
+              className="brandLink"
+              onClick={() => navigate('about')}
+              aria-label="О проекте Dobromath"
             >
-              <Shuffle size={17} />
-              Генератор задач
+              <Logo />
             </button>
-          )}
-          <div className="series">
-            <Fire on={t.passed(area === 'lesson' ? id : s.selected)} />
-            <b aria-label={'Серия ' + daysText(t.count)}>{daysText(t.count)}</b>
-          </div>
-          {connected && (
-            <button
-              aria-label="Настроить напоминания"
-              className="bell"
-              onClick={() => {
-                show('profile')
-                requestAnimationFrame(() =>
-                  document
-                    .getElementById('reminders')
-                    ?.scrollIntoView({ block: 'center' }),
-                )
-              }}
-            >
-              <Bell size={21} />
-            </button>
-          )}
-        </header>
+            <div className="crumb">
+              <span>Математический анализ</span>
+              <ChevronRight size={16} />
+              <b>
+                {(area !== 'practice' && names[id]) ||
+                  {
+                    about: 'О проекте',
+                    install: 'Установка',
+                    practice: 'Генератор задач',
+                    home: 'ИУ5 · 1 семестр',
+                    speed: 'На время',
+                    tickets: 'Пробные РК',
+                  }[area] ||
+                  nav.find(([k]) => k === area)?.[1] ||
+                  'Подготовка'}
+              </b>
+            </div>
+            {area === 'home' && (
+              <button
+                className="practiceShortcut"
+                onClick={() => navigate('practice')}
+              >
+                <Shuffle size={17} />
+                Генератор задач
+              </button>
+            )}
+            <div className="series">
+              <Fire on={t.passed(area === 'lesson' ? id : s.selected)} />
+              <b aria-label={'Серия ' + daysText(t.count)}>
+                {daysText(t.count)}
+              </b>
+            </div>
+            <ProjectorButton onClick={projectorMode} />
+            {!native && (
+              <PhoneButton
+                publicUrl={data.publicUrl}
+                page={page}
+                variantPath={variantPath}
+              />
+            )}
+            {connected && (
+              <button
+                aria-label="Настроить напоминания"
+                className="bell"
+                onClick={() => {
+                  show('profile')
+                  requestAnimationFrame(() =>
+                    document
+                      .getElementById('reminders')
+                      ?.scrollIntoView({ block: 'center' }),
+                  )
+                }}
+              >
+                <Bell size={21} />
+              </button>
+            )}
+          </header>
+        )}
         {data.offline && (
-          <div className="status">
-            Без сети ·{' '}
-            {data.queue.length
-              ? 'Ждёт отправки · ' + data.queue.length
-              : 'Доступны загруженные уроки'}
-            <button onClick={() => act({ op: 'get' })}>
-              Повторить отправку
+          <div className="status" role="status">
+            <span>
+              Нет связи с сервером.{' '}
+              {data.queue.length
+                ? 'Сохранено на устройстве · ' + data.queue.length
+                : 'Можно решать уроки.'}
+            </span>
+            <button disabled={busy} onClick={() => act({ op: 'get' })}>
+              Повторить
             </button>
           </div>
         )}
@@ -368,11 +459,6 @@ function App() {
               <X size={16} />
             </button>
           </div>
-        )}
-        {projector && (
-          <button className="tag" onClick={projectorMode}>
-            Выключить режим проектора
-          </button>
         )}
         <Page key={page} {...props} daysText={daysText} />
       </main>

@@ -3,6 +3,9 @@ import fs from 'node:fs'
 import { build } from 'esbuild'
 import { parse } from 'yaml'
 import { createHash } from 'node:crypto'
+const prefix = process.env.BASE_PATH || ''
+if (prefix && !/^\/[a-z0-9-]+$/.test(prefix)) throw Error('Invalid BASE_PATH')
+const mobile = process.env.MOBILE_API || 'https://dobromath.online'
 const read = (f) => fs.readFileSync(f, 'utf8')
 fs.mkdirSync('dist', { recursive: true })
 fs.mkdirSync('tmp', { recursive: true })
@@ -63,21 +66,32 @@ for (const width of [192, 512, 1024])
       .render()
       .asPng(),
   )
-fs.copyFileSync('web/manifest.webmanifest', 'dist/manifest.webmanifest')
+const manifest = JSON.parse(read('web/manifest.webmanifest'))
+for (const key of ['id', 'scope', 'start_url'])
+  manifest[key] = prefix + manifest[key]
+for (const icon of manifest.icons) icon.src = prefix + icon.src
+for (const link of manifest.shortcuts) link.url = prefix + link.url
+fs.writeFileSync('dist/manifest.webmanifest', JSON.stringify(manifest))
 await build({
   entryPoints: ['web/app.jsx'],
   bundle: true,
   minify: true,
   define: {
-    'import.meta.env': JSON.stringify({PRIVATE_SITE:false}),
-    'process.env.MOBILE_API': JSON.stringify(process.env.MOBILE_API || ''),
+    'import.meta.env': JSON.stringify({
+      PRIVATE_SITE: false,
+      BASE_PATH: prefix,
+    }),
+    'process.env.MOBILE_API': JSON.stringify(mobile),
     'process.env.NODE_ENV': '"production"',
   },
   outfile: 'dist/app.js',
   loader: { '.woff': 'file', '.woff2': 'file', '.ttf': 'file' },
   target: ['safari16', 'chrome110'],
 })
-fs.copyFileSync('web/index.html', 'dist/index.html')
+fs.writeFileSync(
+  'dist/index.html',
+  read('web/index.html').replaceAll('="/', '="' + prefix + '/'),
+)
 const files = fs
   .readdirSync('dist')
   .filter(

@@ -24,6 +24,8 @@
 		B622BAA8885B276D9BE85A90 /* fire_off.png in Resources */ = {isa = PBXBuildFile; fileRef = 60F3CFE84B60BFF557D65E0A /* fire_off.png */; };
 		EBC2C1DC307307D2F10B85A3 /* Smoke.swift in Sources */ = {isa = PBXBuildFile; fileRef = E710269EE384FCF585862DE4 /* Smoke.swift */; };
 		EF42D59555B9488CE0A95E68 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AE7096424E8059ADB38CDEE1 /* Foundation.framework */; };
+		D0B000000000000000000002 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B000000000000000000001 /* WidgetSnapshot.swift */; };
+		D0B000000000000000000003 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B000000000000000000001 /* WidgetSnapshot.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -79,6 +81,7 @@
 		E710269EE384FCF585862DE4 /* Smoke.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
 		EA398642EC01AADDA7C0A9AB /* Smoke.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Smoke.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC68EB0AF532CFC21C3344DD /* Pods-App.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.debug.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.debug.xcconfig"; sourceTree = "<group>"; };
+		D0B000000000000000000001 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -137,6 +140,7 @@
 				7F8756D8B27F46E3366F6CEA /* Pods */,
 				27E2DDA53C4D2A4D1A88CE4A /* Frameworks */,
 				4994D2B5AA877EE95537150C /* Today */,
+				D0B000000000000000000001 /* WidgetSnapshot.swift */,
 				E710269EE384FCF585862DE4 /* Smoke.swift */,
 			);
 			sourceTree = "<group>";
@@ -355,6 +359,7 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6852FE996820072D4E8 /* SceneDelegate.swift in Sources */,
+				D0B000000000000000000002 /* WidgetSnapshot.swift in Sources */,
 				AF443FBDE4F6FF9F0FD2830D /* WidgetBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -371,6 +376,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D0B000000000000000000003 /* WidgetSnapshot.swift in Sources */,
 				4335BD3EDB11743231B58C0B /* Today.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -418,6 +424,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Study.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = Device.entitlements;
 				INFOPLIST_FILE = Today/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
@@ -559,6 +566,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Study.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = Device.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -580,6 +588,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Study.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = Device.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -615,6 +624,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = Study.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = Device.entitlements;
 				INFOPLIST_FILE = Today/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";

@@ -99,6 +99,7 @@ export function store(path = ':memory:') {
       widget: widget(s),
       ai: modelEnabled(),
       bot: !!process.env.TELEGRAM_TOKEN,
+      telegramAuth: !!process.env.TELEGRAM_TOKEN,
       ...extra,
     }
   }
@@ -144,6 +145,29 @@ export function store(path = ':memory:') {
     const s = load(uid)
     if (expire(s)) save(uid, s)
     if (e.op === 'get') return out(s)
+    if (e.op === 'importGuest') {
+      const guest = one(
+        'SELECT uid FROM sessions WHERE token=? AND expires>?',
+        digest(e.guest),
+        Date.now(),
+      )
+      assert(s.telegramAccount && guest, 'Нужен профиль гостя.', 403)
+      const other = load(guest.uid)
+      assert(other.demo, 'Можно перенести только гостевой прогресс.', 403)
+      const eid = 'import.' + guest.uid
+      if (!one('SELECT 1 FROM events WHERE uid=? AND eid=?', uid, eid)) {
+        merge(s, other)
+        s.plan ??= other.plan
+        save(uid, s)
+        run('INSERT INTO events VALUES(?,?)', uid, eid)
+        run(
+          'INSERT OR IGNORE INTO events SELECT ?,eid FROM events WHERE uid=?',
+          uid,
+          guest.uid,
+        )
+      }
+      return out(s)
+    }
     if (e.op === 'logout') {
       run('DELETE FROM sessions WHERE token=?', digest(token))
       return { logout: true }
@@ -160,6 +184,7 @@ export function store(path = ':memory:') {
       return out(clean)
     }
     if (e.op === 'code' || e.op === 'telegram') {
+      assert(!s.telegramAccount, 'Войди через Telegram и пароль.', 403)
       assert(!s.demo, 'Сначала сохрани профиль.')
       const code = issue(uid, e.op === 'code' ? 'login' : 'bot')
       return out(s, {
@@ -200,6 +225,11 @@ export function store(path = ':memory:') {
       s.name = e.name.trim()
       s.demo = false
     } else if (e.op === 'unlink') {
+      assert(
+        !s.telegramAccount,
+        'Этот Telegram используется для входа. Можно отключить напоминания.',
+        403,
+      )
       run('UPDATE profiles SET chat=NULL WHERE id=?', uid)
       run("DELETE FROM codes WHERE uid=? AND kind='bot'", uid)
       s.linked = false

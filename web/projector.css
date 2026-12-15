@@ -1,0 +1,342 @@
+.projectorOpen,
+.projectorBar > button,
+.projectorBar > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  line-height: 1.2;
+  padding: 9px 15px;
+  border-radius: 999px;
+  font-weight: 650;
+  font-size: 0.92rem;
+}
+.projectorOpen {
+  background: white;
+  box-shadow: inset 0 0 0 1px #19191124;
+}
+.projectorOpen:hover:not(:disabled) {
+  background: var(--primary);
+}
+header .projectorOpen {
+  margin-left: 16px;
+}
+header .projectorOpen + .phoneButton {
+  margin-left: 10px;
+}
+.welcomeNav .projectorOpen {
+  margin-left: auto;
+}
+.welcomeLinks {
+  margin-left: auto;
+}
+
+html.projector {
+  font-size: 118%;
+  scroll-padding-top: 90px;
+}
+.projectorBar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 0;
+  margin-bottom: 18px;
+  background: var(--canvas);
+  border-bottom: 1px solid #19191126;
+  z-index: 6;
+}
+.projectorBar > strong {
+  margin-right: auto;
+  padding-inline: 0;
+  font-size: 1.04rem;
+  font-weight: 770;
+  letter-spacing: -0.03em;
+}
+.projectorBar > strong svg {
+  color: var(--ink);
+  background: var(--primary);
+  padding: 7px;
+  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+}
+.projectorBar > button {
+  color: var(--ink);
+  margin: 0;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #1919112e;
+}
+.projectorBar > .projectorExit {
+  color: white;
+  background: var(--ink);
+}
+.projectorBar > button:hover:not(:disabled) {
+  background: var(--primary);
+  color: var(--ink);
+}
+.projectorBar > [role='status'] {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  background: #fff;
+  padding: 10px;
+  border: var(--border);
+  border-radius: 16px;
+}
+.projector .phoneDialog {
+  width: min(880px, 94vw);
+  padding: clamp(16px, 3vw, 34px);
+}
+.projector .phoneLink .qr {
+  width: min(50%, 420px);
+}
+.projector .chart {
+  font-size: 17px;
+}
+.projector .chartDialog .chartLegend {
+  font-size: clamp(1rem, 1.53vw, 1.28rem);
+}
+.projector .chart .curve {
+  stroke-width: 3.8;
+}
+.projector .chart .point {
+  r: 6px;
+  stroke-width: 2px;
+  stroke: #fff;
+}
+.projector .chart .hole {
+  r: 8px;
+}
+.projector .chart .pointLabel {
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.projector .graph {
+  max-width: 860px;
+}
+.projector .graph .slider input[type='range'] {
+  min-height: 44px;
+}
+.projector .choices button {
+  min-width: 0;
+  flex: 1 1 11rem;
+  max-width: 100%;
+}
+.projector .math .katex-display {
+  margin-block: 0;
+}
+.projector .page:not(.profile) {
+  max-width: 1110px;
+}
+.projector .exercisePreview .math {
+  font-size: 1.65rem;
+}
+.projector .page .math {
+  padding-block: 7px;
+}
+.projector .lessonGrid .question > .math {
+  font-size: clamp(2rem, 4.2vw, 3rem);
+}
+.projector .helpbuttons button,
+.projector .actions button {
+  min-height: 50px;
+}
+.projector .back {
+  margin-bottom: 17px;
+}
+.projector .welcomeHero {
+  padding-block: 32px;
+}
+.projector .welcomeNav {
+  min-height: 68px;
+}
+@media (min-width: 960px) {
+  html.projector {
+    --nav: 84px;
+    --pad: clamp(18px, 2.4vw, 48px);
+  }
+  .projector main:not(.standalone) {
+    max-width: 1420px;
+  }
+  .projector nav {
+    padding-inline: 10px;
+  }
+  .projector nav .brand,
+  .projector nav .links button {
+    font-size: 0;
+    gap: 0;
+    justify-content: center;
+  }
+  .projector nav .brand {
+    margin: 0 auto 15px;
+    min-height: 72px;
+  }
+  .projector nav .brandLink {
+    justify-content: center;
+  }
+  .projector .navfoot {
+    display: none;
+  }
+  .projector nav .links button {
+    min-height: 56px;
+  }
+  .projector .links button svg {
+    width: 26px;
+    height: 26px;
+  }
+  .projector .hero {
+    min-height: 220px;
+  }
+  .projector .hero .plot {
+    max-height: 225px;
+  }
+  .projector .page .math:not(.exercisePreview .math) {
+    font-size: 1.42rem;
+  }
+}
+@media (max-width: 1250px) {
+  .projectorOpen span {
+    display: none;
+  }
+  .projectorOpen {
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 1050px) {
+  .welcomeNav {
+    gap: 12px;
+  }
+  .welcomeNav .welcomeLinks {
+    gap: 14px;
+  }
+}
+@media (max-width: 959px) {
+  header .projectorOpen {
+    margin-left: 8px;
+  }
+  .projectorBar {
+    margin-bottom: 12px;
+  }
+  .projector .lessonGrid .question > .math {
+    font-size: 1.8rem;
+  }
+  .projector .exercisePreview .math {
+    font-size: 1.27rem;
+  }
+  .projector .links button {
+    font-size: clamp(0.6rem, 2.9vw, 0.7rem);
+  }
+}
+@media (max-width: 770px) {
+  .projectorBar > button:not(.projectorExit) > span {
+    display: none;
+  }
+  .projectorBar > button:not(.projectorExit) {
+    padding: 0;
+    justify-content: center;
+  }
+  .projectorBar {
+    gap: 6px;
+  }
+  .projector .phoneLink {
+    flex-direction: column;
+  }
+  .projector .phoneLink .qr {
+    width: min(100%, 290px);
+  }
+}
+@media (max-width: 555px) {
+  .projectorBar > strong {
+    font-size: 0.87rem;
+    gap: 6px;
+  }
+  .projectorBar > strong svg {
+    width: 32px;
+    height: 32px;
+    padding: 5px;
+  }
+  .projectorBar > .projectorExit {
+    font-size: 0.84rem;
+    padding: 8px 12px;
+    gap: 4px;
+  }
+  .projectorBar {
+    padding-block: 6px;
+  }
+  .projector .lessonGrid .question > .math {
+    font-size: 1.54rem;
+  }
+  .projector .lessonGrid .condition {
+    padding-block: 14px;
+  }
+  .projector .lessonGrid .question {
+    gap: 9px;
+  }
+  .projector .back {
+    margin-bottom: 11px;
+  }
+  .projector .page .panel {
+    padding-inline: 15px;
+  }
+  .projector .chart {
+    font-size: 21px;
+  }
+}
+@media (max-width: 390px) {
+  .projectorBar > .projectorExit span {
+    display: none;
+  }
+  .projectorBar > .projectorExit {
+    padding: 0;
+    justify-content: center;
+  }
+  .welcomeNav .primary svg {
+    display: none;
+  }
+  .welcomeNav .primary {
+    padding-inline: 10px;
+  }
+  .welcomeNav .brand,
+  header .brand {
+    font-size: 1.1rem;
+  }
+  header .projectorOpen {
+    margin-left: 2px;
+  }
+  .projector .welcomeNav .brand {
+    font-size: 1.15rem;
+  }
+}
+.large .projectorBar {
+  flex-wrap: wrap;
+}
+.large .projectorBar > button > span {
+  display: none;
+}
+.large .welcomeNav {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 850px) {
+  .projectorBar > .showPractice {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  body:not(.large) nav .links {
+    display: grid;
+    grid-template-columns: 1fr 1.33fr 1fr 0.78fr 1fr;
+  }
+  body:not(.large) nav .links button {
+    width: auto;
+    min-width: 0;
+    font-size: clamp(10px, 2.95vw, 11.5px);
+  }
+}

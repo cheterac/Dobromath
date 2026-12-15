@@ -1,4 +1,11 @@
-import { apply, freshState, widget, summary } from '../shared/study.js'
+import { names } from '../shared/catalog.js'
+import {
+  apply,
+  mathState,
+  freshState,
+  widget,
+  summary,
+} from '../shared/study.js'
 import { native, api, snapshot, schedule } from './platform.js'
 import { CapacitorHttp } from '@capacitor/core'
 export { native }
@@ -8,6 +15,14 @@ let data = JSON.parse(localStorage.getItem(cache) || 'null') || {
   state: freshState(),
   queue: [],
 }
+mathState(data.state)
+if (data.conflicts)
+  data.conflicts = data.conflicts.filter(
+    (e) => !e.lesson || Object.hasOwn(names, e.lesson),
+  )
+data.queue = data.queue.filter(
+  (e) => !e.lesson || Object.hasOwn(names, e.lesson),
+)
 export const get = () => data
 let watching = () => {},
   busy = Promise.resolve()
@@ -150,6 +165,7 @@ export function execute(e) {
         ![
           'open',
           'again',
+          'variant',
           'attempt',
           'skip',
           'undo',

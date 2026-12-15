@@ -14,12 +14,67 @@ import {
 export const Raw = ({ html, cls = '' }) => (
   <span className={cls} dangerouslySetInnerHTML={{ __html: html }} />
 )
-export const Art = ({ id }) => (
-  <Raw
-    cls="art"
-    html={topicArt(id === 'cancel' ? 1 : Math.max(0, route.indexOf(id)))}
-  />
-)
+const illustrations = {
+  area: ['M48 143 L210 30', 'M85 117L85 155H171V57Z'],
+  continuity: ['M47 148L141 58H213', 'M141 58V155'],
+  order: ['M40 23Q126 273 212 23', 'M40 23C79 184 173 184 212 23'],
+  asymptote: ['M49 32C59 193 110 86 220 29', 'M47 151L220 39'],
+  series: ['M34 145C144 144 178 107 209 24', 'M37 68Q134 219 210 60'],
+  product: ['M38 116C87 20 148 242 217 19', 'M138 152L217 65'],
+  chain: ['M32 44Q120 252 215 27', 'M112 156L215 65'],
+  hospital: [
+    'M21 98C60 30 88 30 126 98S190 166 232 98',
+    'M21 98Q130 40 232 98',
+  ],
+}
+export const Art = ({ id }) =>
+  illustrations[id] ? (
+    <span className="art">
+      <svg
+        viewBox="0 0 250 186"
+        aria-hidden="true"
+        fill="none"
+        stroke="#191911"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      >
+        <g opacity=".13">
+          {Array.from({ length: 11 }, (_, i) => (
+            <path
+              key={i}
+              d={
+                'M' +
+                (25 + 20 * i) +
+                ' 15v153' +
+                (i < 8 ? 'M22 ' + (15 + 20 * i) + 'h205' : '')
+              }
+            />
+          ))}
+        </g>
+        <path
+          d="M20 155H233l-7 -4m7 4l-7 4M45 169V10l-4 7m4-7l4 7"
+          strokeWidth="1.8"
+        />
+        <path
+          d={illustrations[id][1]}
+          fill={id === 'area' ? '#fffae8' : 'none'}
+          strokeWidth="2.4"
+          strokeDasharray="5 6"
+        />
+        <path d={illustrations[id][0]} strokeWidth="5" />
+        <path
+          d="M157 22q0 11 11 11-11 0-11 11 0-11-11-11 11 0 11-11"
+          stroke="none"
+          fill="#fff"
+        />
+      </svg>
+    </span>
+  ) : (
+    <Raw
+      cls="art"
+      html={topicArt(id === 'cancel' ? 1 : Math.max(0, route.indexOf(id)))}
+    />
+  )
 export const Logo = () => (
   <span className="brand">
     <Raw html={infinityIcon('logo')} />

@@ -111,3 +111,15 @@ export async function platform(go, launch) {
   }
   document.head.appendChild(script)
 }
+
+export async function hasReminders(prefs, bot, linked) {
+  if (prefs.channel === 'telegram') return !!(bot && linked)
+  if (prefs.channel !== 'app' || prefs.device !== device) return false
+  if (!native)
+    return 'Notification' in window && Notification.permission === 'granted'
+  try {
+    return (await LocalNotifications.checkPermissions()).display === 'granted'
+  } catch {
+    return false
+  }
+}

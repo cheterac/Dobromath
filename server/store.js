@@ -7,6 +7,7 @@ import { readFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import {
   freshState,
+  mathState,
   assert,
   apply,
   summary,
@@ -25,7 +26,7 @@ export function store(path = ':memory:') {
   const run = (q, ...p) => db.prepare(q).run(...p),
     one = (q, ...p) => db.prepare(q).get(...p)
   const load = (uid) =>
-    JSON.parse(one('SELECT body FROM profiles WHERE id=?', uid).body)
+    mathState(JSON.parse(one('SELECT body FROM profiles WHERE id=?', uid).body))
   function save(uid, s) {
     s.rev++
     run('UPDATE profiles SET body=? WHERE id=?', JSON.stringify(s), uid)

@@ -7,6 +7,7 @@ import {
   CalendarDays,
   UserRound,
   Bell,
+  Shuffle,
   BookOpen,
   ChevronRight,
   X,
@@ -14,15 +15,16 @@ import {
 import 'katex/dist/katex.min.css'
 import '../tmp/theme.css'
 import './styles.css'
-import { isPhysics } from '../shared/topics.js'
+import './controls.css'
+import { topics } from '../shared/topics.js'
 import { route, names } from '../shared/catalog.js'
 import { summary, daysText, envelope } from '../shared/study.js'
 import { watch, get, execute, newSession, native } from './client.js'
 import { Home, Logo, Fire } from './ui.jsx'
 import { Prep, Notes, Plan, Profile } from './pages.jsx'
-import { platform, device } from './platform.js'
+import { platform, device, hasReminders } from './platform.js'
 import { About, Install } from './about.jsx'
-import { Subject, Physics, Topic } from './library.jsx'
+import { Generator, Topic } from './library.jsx'
 import { Speed, Tickets } from './timed.jsx'
 import { Lesson } from './lesson.jsx'
 const nav = [
@@ -40,12 +42,44 @@ function App() {
     [notice, N] = useState(''),
     [undo, U] = useState(''),
     [projector, J] = useState(localStorage.projector === 'true')
-  const [subject, S] = useState(localStorage.subject || 'Матанализ')
+  const [connected, setConnected] = useState(false)
   const lock = useRef(false)
   const s = data.state,
     t = summary(s),
     [area, id] = page.split('/'),
-    active = area === 'lesson' ? 'home' : area
+    active =
+      area === 'lesson'
+        ? 'home'
+        : ['practice', 'theory', 'case', 'speed', 'tickets'].includes(area)
+          ? 'prep'
+          : area
+  useEffect(() => {
+    let alive = true,
+      watcher
+    const refresh = async () => {
+      const enabled = await hasReminders(s.prefs, data.bot, s.linked)
+      if (alive) setConnected(enabled)
+    }
+    refresh()
+    if (!native)
+      navigator.permissions
+        ?.query({ name: 'notifications' })
+        .then((p) => {
+          if (alive) {
+            watcher = p
+            p.addEventListener('change', refresh)
+          }
+        })
+        .catch(() => {})
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      alive = false
+      watcher?.removeEventListener('change', refresh)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [s.prefs.channel, s.prefs.device, s.linked, data.bot])
   function projectorMode() {
     localStorage.projector = String(!projector)
     J(!projector)
@@ -74,10 +108,17 @@ function App() {
       history.pushState(null, '', path === 'home' ? '/' : '/' + path)
     scrollTo(0, 0)
   }
-  async function open(id, again = false, write = true) {
+  async function open(id, again = false, write = true, variant) {
     if (!Object.hasOwn(names, id)) return show('home')
     const state = get().state
-    const result = await act(envelope(state, id, again ? 'again' : 'open'))
+    const result = await act(
+      envelope(
+        state,
+        id,
+        variant != null ? 'variant' : again ? 'again' : 'open',
+        variant,
+      ),
+    )
     if (result) show('lesson/' + id, write)
   }
   async function skip(id, back = false) {
@@ -93,6 +134,9 @@ function App() {
     if (exam && path.replace(/^\//, '') !== 'tickets/' + exam.key)
       return show('tickets/' + exam.key, write)
     const p = path.replace(/^\//, '') || 'home'
+    if (/^(theory|case)\//.test(p) && !Object.hasOwn(topics, p.split('/')[1]))
+      return show('prep')
+    if (p.startsWith('speed/')) return show('speed')
     if (p === 'today')
       return summary(get().state).next
         ? open(summary(get().state).next, false, write)
@@ -185,7 +229,7 @@ function App() {
     )
   const props = {
     area,
-    subject,
+    connected,
     ...data,
     s,
     t,
@@ -206,7 +250,8 @@ function App() {
       speed: Speed,
       theory: Topic,
       case: Topic,
-      home: subject === 'Физика' ? Physics : Home,
+      home: Home,
+      practice: Generator,
       plan: Plan,
       profile: Profile,
       prep: Prep,
@@ -234,7 +279,7 @@ function App() {
         </div>
         <div className="navfoot">
           <BookOpen size={23} />
-          <b>{subject}</b>
+          <b>Матанализ</b>
           <small>ИУ5 · 1 семестр</small>
           <button
             onClick={() => navigate('profile')}
@@ -247,34 +292,52 @@ function App() {
       <main id="content" tabIndex="-1">
         <header>
           <Logo />
-          {area === 'home' ? (
-            <Subject
-              subject={subject}
-              change={(v) => {
-                S(v)
-                localStorage.subject = v
-              }}
-            />
-          ) : (
-            <div className="crumb">
-              {isPhysics(id) ? 'Физика' : 'Математический анализ'}{' '}
-              <ChevronRight size={16} />{' '}
-              <b>{isPhysics(id) ? 'Практика' : s.plan?.target || 'РК-1'}</b>
-              <ChevronRight size={16} />
-              {names[id] || 'Пределы'}
-            </div>
+          <div className="crumb">
+            <span>Математический анализ</span>
+            <ChevronRight size={16} />
+            <b>
+              {names[id] ||
+                {
+                  about: 'О проекте',
+                  install: 'Установка',
+                  practice: 'Генератор задач',
+                  home: 'ИУ5 · 1 семестр',
+                  speed: 'На время',
+                  tickets: 'Пробные РК',
+                }[area] ||
+                nav.find(([k]) => k === area)?.[1] ||
+                'Подготовка'}
+            </b>
+          </div>
+          {area === 'home' && (
+            <button
+              className="practiceShortcut"
+              onClick={() => navigate('practice')}
+            >
+              <Shuffle size={17} />
+              Генератор задач
+            </button>
           )}
           <div className="series">
             <Fire on={t.passed(area === 'lesson' ? id : s.selected)} />
             <b aria-label={'Серия ' + daysText(t.count)}>{daysText(t.count)}</b>
           </div>
-          <button
-            aria-label="Настроить напоминания"
-            className="bell"
-            onClick={() => show('profile')}
-          >
-            <Bell size={21} />
-          </button>
+          {connected && (
+            <button
+              aria-label="Настроить напоминания"
+              className="bell"
+              onClick={() => {
+                show('profile')
+                requestAnimationFrame(() =>
+                  document
+                    .getElementById('reminders')
+                    ?.scrollIntoView({ block: 'center' }),
+                )
+              }}
+            >
+              <Bell size={21} />
+            </button>
+          )}
         </header>
         {data.offline && (
           <div className="status">

@@ -1,0 +1,1085 @@
+/* Button hierarchy for shared actions, links and selectable rows */
+button {
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1.28;
+  max-width: 100%;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
+}
+button:hover:not(:disabled) {
+  filter: none;
+}
+button:is(.primary, .tag, .link, .skip, .date, .practiceShortcut, .danger),
+.bell,
+main
+  :where(
+    .actions,
+    .page,
+    .help,
+    .back,
+    .final,
+    .helpbuttons,
+    .examfooter,
+    .toast,
+    .status
+  )
+  button:not([class]):not([aria-pressed]) {
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 650;
+  display: inline-flex;
+  gap: 9px;
+  min-height: 44px;
+  padding: 10px 17px;
+  text-align: center;
+  color: var(--ink);
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px #19191124,
+    0 2px 2px #19191105;
+}
+button.primary,
+button.tag.active {
+  background: var(--primary) !important;
+  box-shadow: inset 0 -2px 0 #9c700026;
+  min-height: 50px;
+  padding: 12px 22px;
+}
+button.primary.black {
+  color: white;
+  background: var(--ink) !important;
+  box-shadow: 0 2px 2px #1a190c12;
+}
+button.tag.active {
+  min-height: 44px;
+  padding: 10px 17px;
+}
+button.primary:disabled {
+  background: #ffe375 !important;
+  color: #65531c;
+  opacity: 1;
+  box-shadow: none;
+}
+button.primary.black:disabled {
+  background: var(--ink) !important;
+  color: white;
+  opacity: 0.5;
+}
+button.link,
+button.tag:not(.active) {
+  background: #faf9f4;
+}
+button.date,
+button.skip,
+.yellow button:not(.primary) {
+  background: #fff7cd;
+  color: #302707;
+  box-shadow: inset 0 0 0 1px #976b0021;
+}
+button.date {
+  margin-left: 10px;
+  padding: 6px 12px;
+  min-height: 38px;
+}
+button.skip {
+  padding: 8px 14px;
+}
+button.practiceShortcut {
+  background: #fff;
+  margin-left: auto;
+}
+header:has(.practiceShortcut) .series {
+  margin-left: 24px;
+}
+.bell {
+  width: 44px;
+  padding: 0;
+  margin: 0 0 0 12px;
+}
+button.danger {
+  color: #9e3422;
+  background: #fff8f5;
+  box-shadow: inset 0 0 0 1px #f4d0c3;
+}
+button.line,
+.choices button,
+.pad button {
+  box-shadow: inset 0 0 0 1px #19191117;
+}
+button.planItem,
+button.lessonRow {
+  border-radius: 14px;
+  padding-inline: 12px;
+}
+button.planItem + button.planItem {
+  border: 0;
+}
+.library .planItem:nth-of-type(even) {
+  background: #fcfbf6;
+}
+button.lessonRow {
+  padding-block: 8px;
+  min-height: 64px;
+}
+.actions,
+.helpbuttons {
+  gap: 10px;
+}
+main .helpbuttons button:not([class]),
+main .help button:not([class]) {
+  padding-inline: 13px;
+  font-size: 0.94rem;
+}
+main .help button[aria-label='Закрыть помощь'],
+main .toast button[aria-label='Закрыть'] {
+  width: 44px;
+  padding: 0;
+  flex-shrink: 0;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid #166567;
+  outline-offset: 3px;
+}
+nav button:focus-visible {
+  outline-color: var(--primary);
+}
+main .actions button,
+.page button,
+main form button {
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  button:not(:disabled, .node):hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px #19191140,
+      0 4px 10px #35302012;
+  }
+  button.primary:not(:disabled):hover,
+  button.tag.active:hover {
+    background: #ffc610 !important;
+  }
+  button.primary.black:not(:disabled):hover {
+    background: #36362b !important;
+  }
+  button.link:hover,
+  button.tag:not(.active):hover,
+  button.skip:hover,
+  button.practiceShortcut:hover,
+  button.date:hover,
+  button.toolRow:hover,
+  .topicPicks button:hover,
+  .library button.planItem:hover,
+  button.lessonRow:hover,
+  button.planItem:hover,
+  button.line:not(:disabled):hover,
+  main
+    :where(.actions, .page, .help, .back, .final, .helpbuttons)
+    button:not([class]):hover {
+    background: #fff2b6;
+  }
+  nav .links button:not([aria-current]):hover {
+    background: #ffffff16;
+    color: white;
+  }
+  button.danger:hover {
+    background: #ffe7dd;
+  }
+}
+button:not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: inset 0 1px 3px #19191122;
+}
+button.node:active {
+  transform: none;
+}
+button.node:active .symbol {
+  scale: 0.95;
+}
+main .pad button {
+  padding: 0;
+  min-height: 44px;
+}
+.page form button {
+  min-width: 145px;
+}
+.page .panel,
+.page form,
+.page label,
+.accountGrid > * {
+  min-width: 0;
+}
+.profile,
+.generator {
+  max-width: none;
+  gap: 18px;
+}
+.identity {
+  background: var(--primary);
+  color: var(--ink);
+  border-radius: 26px;
+  padding: 22px 34px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  position: relative;
+  overflow: hidden;
+  min-height: 174px;
+}
+.avatar {
+  color: var(--primary);
+  background: var(--ink);
+  border-radius: 100%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 84px;
+  height: 84px;
+  font-size: 2rem;
+  font-weight: 800;
+}
+.identity > div {
+  min-width: 0;
+  z-index: 1;
+  width: calc(68% - 92px);
+}
+.identity .eyebrow {
+  font-size: 0.77rem;
+  letter-spacing: 0.115em;
+}
+.identity h1 {
+  font-size: clamp(2rem, 3.55vw, 3rem);
+  margin-block: 8px 0;
+}
+.identity p {
+  margin: 5px 0 0;
+  font-weight: 500;
+}
+.profilePlot {
+  position: absolute;
+  width: 30%;
+  right: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.profilePlot svg {
+  width: 100%;
+  max-height: 174px;
+}
+.accountGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.profile .panel,
+.generator .panel {
+  border-radius: 24px;
+  padding: clamp(20px, 2.1vw, 30px);
+  box-shadow:
+    inset 0 0 0 1px #2826001c,
+    0 3px 8px #392d0004;
+}
+.profile h2.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 21px;
+  font-size: 1.37rem;
+  line-height: 1.18;
+}
+.cardHead span {
+  background: #fff4bb;
+  border-radius: 13px;
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.goalLabel,
+.metrics div,
+.toggleRow,
+.reminder span,
+.availability,
+.badges span,
+.previewLabel,
+.metrics,
+.accountTabs {
+  display: flex;
+  align-items: center;
+}
+.goalLabel {
+  justify-content: space-between;
+  font-size: 1rem;
+  font-weight: 550;
+}
+.meter {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #f0efe8;
+  margin: 12px 0 20px;
+}
+.meter i {
+  background: var(--primary);
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  transition: width 0.25s ease;
+}
+.metrics {
+  border-block: 1px solid #19191115;
+  padding: 16px 0;
+}
+.metrics div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 11px;
+  row-gap: 2px;
+  flex: 1;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.metrics div + div {
+  padding-left: 20px;
+  border-left: 1px solid #1919111f;
+}
+.metrics strong {
+  font-size: 1.25rem;
+  color: var(--ink);
+  letter-spacing: -0.03em;
+}
+.metrics svg {
+  grid-row: span 2;
+  color: #332e13;
+  fill: var(--primary);
+  width: 26px;
+  height: 26px;
+}
+.metrics div:first-child svg {
+  fill: #ff994e;
+}
+.mastery {
+  margin-top: 20px;
+}
+.mastery small {
+  max-width: 38ch;
+}
+.badges {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.badges span {
+  background: #edf5ee;
+  color: #26543d;
+  font-weight: 600;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  font-size: 0.84rem;
+}
+.accountTabs {
+  background: #f4f3ed;
+  border-radius: 36px;
+  padding: 4px;
+  gap: 4px;
+}
+.accountTabs button {
+  flex: 1;
+  padding: 8px;
+  border-radius: 30px;
+  font-size: 0.94rem;
+  min-height: 44px;
+  color: #68675f;
+}
+.accountTabs button[aria-pressed='true'] {
+  color: var(--ink);
+  background: white;
+  box-shadow:
+    0 2px 5px #24210810,
+    inset 0 0 0 1px #19191112;
+}
+.account p,
+.accountSafety small {
+  color: #615f54;
+}
+.account p {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  margin: 15px 0;
+}
+.profile form {
+  gap: 14px;
+  margin-bottom: 0;
+}
+.profile form button,
+.profile .account .primary {
+  width: 100%;
+}
+.profile input:not([type='checkbox']) {
+  min-height: 48px;
+  border-radius: 15px;
+  background: #fefefa;
+}
+.loginCode {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-size: 2rem;
+  letter-spacing: 0.13em;
+  background: #fff6c9;
+  border-radius: 14px;
+  padding: 12px;
+  text-align: center;
+  margin-bottom: 18px;
+}
+.accountSafety {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.accountSafety h2 {
+  font-size: 1.15rem;
+}
+.accountSafety small {
+  margin-bottom: 0;
+}
+.profile .availability {
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+}
+.tools .toolRow,
+.toggleRow,
+.reminder span,
+.reminder {
+  gap: 10px;
+  font-weight: 550;
+}
+.tools .toolRow {
+  display: flex;
+  justify-content: flex-start;
+  min-height: 49px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 10px 9px;
+  border-radius: 14px;
+}
+.toolRow svg:last-child {
+  margin-left: auto;
+}
+.profile .tools .toolRow + .toolRow {
+  border-top: 1px solid #1919110e;
+}
+.preferences form {
+  gap: 0;
+}
+.preferences .toggleRow,
+.preferences .reminder {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  border-bottom: 1px solid #19191112;
+  cursor: pointer;
+}
+.toggleRow input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  margin: 0 0 0 auto;
+  background: #dfdfd8;
+  border-radius: 44px;
+  padding: 3px;
+  cursor: pointer;
+}
+.toggleRow input:before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #19191126;
+  transition: transform 0.19s ease;
+}
+.toggleRow input:checked {
+  background: var(--primary);
+}
+.toggleRow input:checked:before {
+  transform: translateX(18px);
+  background: var(--ink);
+}
+.reminder {
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+.reminder select {
+  margin: 0 0 0 auto;
+  width: auto;
+  min-height: 44px;
+  font-size: 0.92rem;
+  padding-left: 9px;
+  border-radius: 14px;
+}
+.preferences .zoneSettings summary {
+  font-weight: 500;
+  color: #636157;
+  font-size: 0.91rem;
+  min-height: 52px;
+  padding-block: 16px;
+}
+.preferences .zoneSettings[open] {
+  margin-bottom: 15px;
+}
+.notificationFields {
+  margin-block: 16px;
+}
+.preferences .fields {
+  gap: 12px;
+}
+.preferences .fields label {
+  font-size: 0.88rem;
+}
+.preferences .fields input {
+  padding: 0 10px;
+  max-width: 100%;
+}
+.preferences .primary {
+  margin-top: 8px;
+}
+.generatorSelect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 114px auto;
+  align-items: end;
+  gap: 12px;
+}
+.generatorSelect .tag {
+  min-height: 54px;
+}
+.exercisePreview,
+.topicPicks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.exercisePreview {
+  margin: 22px 0;
+}
+.exercisePreview article {
+  padding: 22px 18px;
+  border-radius: 19px;
+  background: #fff5cb;
+  animation: enter 0.22s;
+}
+.exercisePreview article + article {
+  background: #f5f4ed;
+}
+.exercisePreview h2 {
+  font-size: 1.13rem;
+  line-height: 1.3;
+  text-align: center;
+  margin: 24px auto 10px;
+  max-width: 26ch;
+}
+.previewLabel {
+  gap: 9px;
+  font-weight: 620;
+  font-size: 0.9rem;
+}
+.previewLabel b {
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: white;
+  width: 28px;
+  height: 28px;
+  border-radius: 100%;
+}
+.exercisePreview .math {
+  font-size: clamp(1rem, 2vw, 1.58rem);
+  margin: 14px 0;
+  min-height: 78px;
+  display: grid;
+  align-items: center;
+}
+.topicPicks button {
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 60px;
+  text-align: left;
+  padding: 14px 20px;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #19191120;
+}
+.topicPicks button[aria-pressed='true'] {
+  background: var(--primary);
+}
+.exercisePreview article,
+.generatorSelect > * {
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .profile .panel {
+    padding: 19px;
+  }
+  .preferences .reminder select {
+    flex: auto;
+  }
+  .metrics div + div {
+    padding-left: 10px;
+  }
+}
+@media (max-width: 959px) {
+  .links button:not([aria-current]):hover {
+    background: #fff6d0 !important;
+    color: var(--ink) !important;
+  }
+  header .practiceShortcut {
+    margin-left: auto;
+  }
+  header:has(.practiceShortcut) .series {
+    margin-left: 16px;
+  }
+  header .bell {
+    display: inline-flex;
+  }
+  .profilePlot {
+    width: 27%;
+  }
+  .identity {
+    min-height: 153px;
+    padding: 22px;
+  }
+  .identity h1 {
+    font-size: 2.1rem;
+  }
+  .profile .cardHead {
+    letter-spacing: -0.035em;
+  }
+  .identity > div {
+    width: calc(74% - 110px);
+  }
+  .accountGrid {
+    gap: 14px;
+  }
+  .generatorSelect {
+    grid-template-columns: minmax(0, 1fr) 100px auto;
+  }
+}
+@media (max-width: 700px) {
+  .accountGrid,
+  .exercisePreview,
+  .topicPicks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .profile,
+  .generator {
+    gap: 14px;
+  }
+  .generatorSelect {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+  .generatorSelect button {
+    grid-column: span 2;
+    min-height: 46px;
+  }
+  .identity {
+    min-height: 137px;
+    padding: 20px 17px;
+    gap: 13px;
+    border-radius: 21px;
+  }
+  .identity > div {
+    width: auto;
+  }
+  .avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 1.5rem;
+  }
+  .avatar svg {
+    width: 31px;
+    height: 31px;
+  }
+  .identity .eyebrow {
+    font-size: 0.68rem;
+  }
+  .identity h1 {
+    font-size: clamp(1.38rem, 6.6vw, 1.95rem);
+  }
+  .identity p {
+    font-size: 0.86rem;
+  }
+  .profilePlot {
+    display: none;
+  }
+  .profile h2.cardHead {
+    font-size: 1.22rem;
+    margin-bottom: 15px;
+  }
+  .metrics div {
+    column-gap: 6px;
+  }
+  .metrics strong {
+    font-size: 1.13rem;
+  }
+  .mastery {
+    margin-top: 14px;
+  }
+  .accountSafety button,
+  .generator .actions button {
+    width: 100%;
+  }
+  .profile .panel,
+  .generator .panel {
+    padding: 18px;
+  }
+  .accountTabs button {
+    font-size: 0.89rem;
+  }
+  .libraryTop {
+    gap: 15px;
+  }
+  .actions {
+    gap: 8px;
+  }
+  .tag,
+  button.tag:not(.active),
+  button.tag.active,
+  button.link {
+    font-size: 0.9rem;
+    padding-inline: 13px;
+  }
+  .page .library .planItem small {
+    flex: 0 1 43%;
+    font-size: 0.8rem;
+  }
+  .exercisePreview {
+    margin: 15px 0;
+  }
+  .exercisePreview article {
+    padding: 16px;
+  }
+  .exercisePreview h2 {
+    font-size: 1rem;
+    margin: 14px auto 5px;
+  }
+  .exercisePreview .math {
+    min-height: 47px;
+    font-size: 1.19rem;
+    margin: 8px 0;
+  }
+}
+@media (max-width: 640px) {
+  .hero button.primary,
+  .answer button.primary {
+    padding: 8px 13px;
+    font-size: 0.86rem;
+    gap: 5px;
+    min-height: 45px;
+  }
+  .hero .actions:has(.skip) {
+    flex-wrap: wrap;
+    width: max-content;
+    max-width: 100%;
+  }
+  button.skip {
+    font-size: 0.76rem;
+    padding: 6px 10px;
+    min-height: 44px;
+  }
+  button.date {
+    margin-left: 7px;
+    padding: 7px 8px;
+    font-size: 0.72rem;
+    min-height: 36px;
+  }
+  .pick {
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+  .pick button.skip {
+    background: none;
+    box-shadow: none;
+    padding-inline: 2px;
+    white-space: nowrap;
+  }
+  .back button:not([class]) {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+  .back {
+    gap: 9px;
+  }
+  .back b {
+    white-space: nowrap;
+  }
+  .helpbuttons {
+    padding: 10px 6px;
+    gap: 6px;
+  }
+  main .helpbuttons button:not([class]) {
+    padding-inline: 10px;
+    font-size: 0.79rem;
+  }
+  .helpbuttons button svg {
+    width: 16px;
+  }
+  header .practiceShortcut {
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    min-height: 44px;
+  }
+  header:has(.practiceShortcut) {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 0;
+  }
+  header:has(.practiceShortcut) .series {
+    margin-left: auto;
+  }
+  header .practiceShortcut {
+    order: 4;
+    flex: 1 0 100%;
+    background: #fff;
+  }
+  .bell {
+    margin-left: 3px;
+  }
+  .page .panel .actions button:not(.tag) {
+    max-width: 100%;
+  }
+  .page .library button.planItem {
+    font-size: 0.91rem;
+    padding: 8px;
+    line-height: 1.3;
+  }
+  .library .actions {
+    gap: 6px;
+  }
+  .primary {
+    font-size: 1rem;
+  }
+  .preferences .reminder select {
+    max-width: 100%;
+    flex: 0 1 auto;
+  }
+}
+@media (max-width: 374px) {
+  .hero .plot {
+    width: 31%;
+  }
+  .avatar {
+    width: 46px;
+    height: 46px;
+  }
+  .avatar svg {
+    width: 27px;
+  }
+  .profile .panel {
+    padding: 15px;
+  }
+  .identity {
+    padding-inline: 14px;
+    gap: 10px;
+  }
+  .profile .cardHead span {
+    width: 34px;
+    height: 34px;
+  }
+  .profile h2.cardHead {
+    font-size: 1.13rem;
+  }
+  .generatorSelect {
+    grid-template-columns: minmax(0, 1fr) 80px;
+  }
+  .generatorSelect select {
+    padding-inline: 7px;
+  }
+  .reminder select {
+    width: 100%;
+    margin-left: 0;
+  }
+  .question .pick select {
+    padding-inline: 2px;
+  }
+  .primary {
+    gap: 7px;
+    padding-inline: 14px;
+  }
+}
+.large .accountGrid,
+.large .topicPicks,
+.large .exercisePreview,
+.large .generatorSelect {
+  grid-template-columns: minmax(0, 1fr);
+}
+.large .generatorSelect button {
+  grid-column: auto;
+}
+.large .identity > div {
+  width: auto;
+}
+.large .profilePlot {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.reduced * {
+  transition: none !important;
+  animation: none !important;
+}
+
+.accountTabs button[aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+  box-shadow: none;
+}
+main .accountTabs button[aria-pressed='true']:hover {
+  background: #36362b;
+}
+main .accountTabs button[aria-pressed='false'] {
+  color: #4d4b44;
+}
+main .accountTabs button[aria-pressed='false']:hover {
+  background: #fff;
+}
+.tools .toolRow + .toolRow {
+  border-radius: 0;
+}
+.tools .toolRow:hover {
+  border-radius: 12px;
+}
+.profile .tools .toolRow + .toolRow {
+  border-top: 0;
+}
+.profile .tools .toolRow {
+  position: relative;
+}
+.toolRow + .toolRow:before {
+  content: '';
+  position: absolute;
+  inset: 0 6px auto;
+  height: 1px;
+  background: #19191110;
+}
+.navfoot button {
+  border: 2px solid #fff3;
+}
+.node .symbol {
+  transition: scale 0.16s ease;
+}
+.node:hover .symbol {
+  scale: 1.06;
+}
+.pairCount {
+  margin: 0 auto 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+@media (max-width: 640px) {
+  .hero button.date {
+    margin-block: 0;
+    min-height: 36px;
+  }
+  .hero .heroCopy {
+    gap: 7px;
+  }
+  .hero .plot {
+    width: 33%;
+  }
+  .condition .pick .skip {
+    min-width: 45px;
+    padding: 0 4px;
+  }
+  .condition .question:has(.prompt) .pick select {
+    max-width: calc(100% - 60px);
+    text-overflow: ellipsis;
+  }
+  .question:has(.prompt) .pick select:only-child {
+    max-width: 100%;
+  }
+  .generatorSelect select {
+    padding: 0 6px;
+    text-overflow: ellipsis;
+  }
+  .answer form button.primary {
+    padding-inline: 11px;
+  }
+  .lessonGrid .condition:has(.question h1.prompt) .art {
+    max-width: 22%;
+  }
+  .question .math .katex-display {
+    min-width: 100%;
+  }
+}
+.large .question,
+.large .pick {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.large .pick {
+  display: grid;
+  justify-items: center;
+}
+.large .condition .question .pick select {
+  width: 100%;
+  max-width: 100%;
+}
+.large .condition .question .pick .skip {
+  padding: 9px 14px;
+  background: #fff7cd;
+}
+.large .lessonGrid:has(.roots) .question > .math {
+  font-size: clamp(20px, 7vw, 32px);
+}
+.large .profile .reminder select {
+  max-width: 100%;
+}
+.large .profile .accountTabs {
+  flex-wrap: wrap;
+  border-radius: 20px;
+}
+.large .profile .accountTabs button {
+  flex-basis: 100%;
+}
+.large .profile .metrics {
+  flex-wrap: wrap;
+}
+.large .profile .metrics div {
+  min-width: 110px;
+}
+.large .profile .identity {
+  flex-wrap: wrap;
+}
+.large .profile .identity h1 {
+  font-size: 1.26rem;
+}
+.large .hero .actions:has(.skip) {
+  flex-wrap: wrap;
+}
+@media (max-width: 959px) {
+  main button,
+  main input,
+  main select,
+  main summary {
+    scroll-margin-block: 24px 108px;
+  }
+}

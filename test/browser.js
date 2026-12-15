@@ -89,8 +89,8 @@ try {
   await fresh.close()
   await click('Режим проектора')
   await p.setViewportSize({ width: 1440, height: 950 })
-  await p.goto(base + '/theory/loop')
-  await check('Вертикальная петля')
+  await p.goto(base + '/theory/series')
+  await check('Ряд Маклорена')
   await shot('projector-1440')
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),
@@ -250,6 +250,7 @@ try {
   })
   second.setDefaultTimeout(5000)
   await second.goto(base + '/profile')
+  await second.getByRole('button', { name: 'Войти по коду' }).click()
   await second.locator('input[inputmode=numeric]').fill(code)
   await second.getByRole('button', { name: 'Проверить код' }).click()
   await second.getByRole('button', { name: 'Объединить и войти' }).click()
@@ -276,12 +277,13 @@ try {
   await p.goto(base + '/')
   await p.reload()
   await check('План на сегодня')
-  await click('Физика')
-  await p.reload()
-  await check('Механика')
-  await shot('physics')
-  console.log('План, отмена и выбор предмета')
-  await click('Матанализ')
+  await click('Генератор задач')
+  await check('Все темы')
+  await shot('practice')
+  await p.goto(base + '/profile')
+  await check('Мой прогресс')
+  assert.equal(await p.locator('.bell').count(), 0)
+  console.log('План, отмена и новые упражнения')
   const clean = await b.newPage({
     viewport: { width: 380, height: 816 },
     hasTouch: true,
@@ -290,6 +292,14 @@ try {
   await clean.goto(base)
   await clean.locator('header').waitFor()
   await clean.screenshot({ path: 'docs/screens/start-mobile.png' })
+  await clean.goto(base + '/profile')
+  await clean.locator('.accountTabs').waitFor()
+  await clean.screenshot({
+    path: 'docs/screens/profile-mobile.png',
+    fullPage: true,
+  })
+  await clean.goto(base)
+  await clean.locator('header').waitFor()
   const keys = async (v) => {
     await clean.locator('.answer input').fill(v)
     await clean.locator('.answer input').press('Enter')

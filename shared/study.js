@@ -5,6 +5,8 @@ import {
   names,
   minutes,
   practice,
+  exercises,
+  variants,
   readNumber,
   signed,
 } from './catalog.js'
@@ -71,6 +73,50 @@ export const freshState = () => ({
   exam: null,
   linked: false,
 })
+// Restrict older device snapshots and plans to lessons offered by this course.
+export function mathState(s) {
+  const valid = (id) => Object.hasOwn(names, id)
+  const supported = (a) =>
+    /^rk[12][ab]$/.test(a.lesson) ||
+    (valid(a.lesson) && (a.lesson !== 'review' || valid(a.skill)))
+  const stale =
+    Object.keys(s.runs).some((id) => !valid(id)) ||
+    s.attempts.some((a) => !supported(a))
+  if (stale) {
+    s.attempts = s.attempts.filter(supported)
+    s.dates = s.dates.filter((day) => s.attempts.some((a) => a.day === day))
+  }
+  for (const key of ['runs', 'mastered', 'cases', 'done']) {
+    for (const id of Object.keys(s[key] || {}))
+      if (!valid(id)) delete s[key][id]
+  }
+  if (s.runs.review && !valid(s.runs.review.skill)) delete s.runs.review
+  if (!valid(s.selected)) s.selected = 'sub'
+  s.skipped = s.skipped.filter(valid)
+  if (s.race && !/^math[12]$/.test(s.race.key)) s.race = null
+  for (const k of Object.keys(s.records || {}))
+    if (!/^math[12]$/.test(k)) delete s.records[k]
+  for (const plan of [s.draft, s.plan]) {
+    if (!plan) continue
+    for (const d of plan.days) d.blocks = d.blocks.filter((b) => valid(b.id))
+    if (plan.topic && !valid(plan.topic)) {
+      plan.topic = ''
+      plan.missing = plan.missing.filter((label) =>
+        Object.values(names).includes(label),
+      )
+      plan.why = 'План по математическому анализу'
+    }
+    if (stale) {
+      plan.why = recommend(s).why
+      for (const d of plan.days)
+        for (const b of d.blocks) if (b.id === 'review') b.title = names.review
+      plan.missing = plan.missing.filter(
+        (label) => !label.startsWith('Повторение ·'),
+      )
+    }
+  }
+  return s
+}
 export const todayOf = (s, now = Date.now()) => localDay(now, s.prefs.zone)
 export function summary(s, now = Date.now()) {
   const day = todayOf(s, now),
@@ -166,7 +212,8 @@ export function recommend(s) {
   const skill =
     worst?.skill ||
     due ||
-    ['square', 'sub', 'root', 'cancel'].find((id) => !s.skipped.includes(id))
+    ['square', 'sub', 'root', 'cancel'].find((id) => !s.skipped.includes(id)) ||
+    'square'
   return {
     skill,
     why: worst
@@ -313,11 +360,35 @@ export function apply(s, e) {
     } else pick()
     return {}
   }
+  if (op === 'variant') {
+    assert(
+      exercises.includes(id) &&
+        Number.isInteger(value) &&
+        value >= 0 &&
+        value < variants,
+    )
+    pick()
+    s.runs[id] = {
+      skill: id,
+      round: value,
+      variantId: e.id,
+      stage: 0,
+      index: 0,
+      extra: 0,
+      guided: id === 'cancel',
+      help: false,
+    }
+    return {}
+  }
   if (op === 'open' || op === 'again') {
     pick()
     if (!r || op === 'again' || (r.finished && r.day < day)) {
-      const reference = s.demo && !s.skipped.includes('square') && !s.attempts.some(a => !a.ok)
-      const skill = id === 'review' ? (reference ? 'square' : recommend(s).skill) : id
+      const reference =
+        s.demo &&
+        !s.skipped.includes('square') &&
+        !s.attempts.some((a) => !a.ok)
+      const skill =
+        id === 'review' ? (reference ? 'square' : recommend(s).skill) : id
       r = s.runs[id] = {
         round: r ? r.round + 1 : 0,
         stage: 0,

@@ -16,7 +16,7 @@ import {
 } from '../shared/study.js'
 import { store } from '../server/store.js'
 import { topics } from '../shared/topics.js'
-import { ranges, initial, model, track } from '../shared/models.js'
+import { ranges, initial, model } from '../shared/models.js'
 import { tickets } from '../shared/tickets.js'
 import { expire, ticket } from '../server/tickets.js'
 import { raceAction } from '../shared/race.js'
@@ -25,22 +25,24 @@ import { chat, formulaPNG } from '../server/telegram.js'
 import { verifyLaunch } from '../server/launch.js'
 const train = (s, id, op, value, now) =>
   apply(s, envelope(s, id, op, value, now))
-test('Первые ответы, версии, варианты и правила всех 10 задач', () => {
+test('Первые ответы, версии, варианты и правила всех 12 тем', () => {
   const keys = {
     sub: [5, -5],
     square: [4, -6],
     root: [-1, 2],
     review: [10, -8],
     cancel: [0, 0],
-    motion: [9, 13.5],
-    spring: [2, 3],
+    area: [4, 10],
+    product: [7, 9],
+    order: [2, 3],
+    continuity: [3, 4],
     chain: [12, 24],
     hospital: [1.5, 2],
-    loop: [2.5, 5],
-    integral: [3, 8],
+    series: [2, 4.5],
+    asymptote: [3, 4],
   }
-  assert.equal(Object.keys(topics).length, 8)
-  assert.equal(Object.keys(keys).length - 1, 10)
+  assert.equal(Object.keys(topics).length, 10)
+  assert.equal(Object.keys(keys).length - 1, 12)
   for (const [id, pair] of Object.entries(keys)) {
     const s = freshState()
     train(s, id, 'open')
@@ -189,7 +191,7 @@ test('План, отказ, согласие, конфликт, лимиты и 
   s.prefs.time = '23:00'
   assert(!reminder(s, Date.parse('2026-01-01T20:00:00Z')))
 })
-test('Восемь кейсов и сохранение вычислений моделей', () => {
+test('Десять кейсов и сохранение вычислений моделей', () => {
   for (const [id, c] of Object.entries(topics)) {
     const s = freshState()
     const choose = (step, value) =>
@@ -230,22 +232,12 @@ test('Восемь кейсов и сохранение вычислений м�
   assert.deepEqual(m('hospital').values(0), [1, 1.5, null])
   assert.deepEqual(m('chain').values(1), [9, 9, 9])
   assert.deepEqual(m('chain').values(2), [15, 21, 25])
-  assert.deepEqual(m('motion').values(3), [18, 9])
-  assert.deepEqual(m('integral').values(3), [5, 3])
-  assert.match(m('spring').detail, /3,14159/)
-  assert.throws(() => model('spring', { ...initial('spring'), m: 0 }))
-})
-test('Нет ложного прохождения петли', () => {
-  for (const h of [0, 0.5, 1, 1.01, 2, 2.4, 2.49999, 2.5, 3, 4]) {
-    const b = track(h, 1)
-    assert.equal(b.complete, h >= 2.5)
-    assert.equal(b.turn, h <= 1)
-    assert.equal(b.at(b.end + 1), b.stop)
-    if (h > 1 && h < 2.5)
-      assert(Math.abs(2 * h - 2 + 3 * Math.cos(b.stop)) < 1e-9)
-    if (h <= 1) assert(Math.abs(1 - Math.cos(b.stop) - h) < 1e-9)
-  }
-  assert.throws(() => track(2.5, 0))
+  assert.deepEqual(m('area').values(2), [6, 4])
+  assert.deepEqual(m('continuity').values(1), [2, 3])
+  assert.deepEqual(m('series').values(0), [1, 1, 1])
+  assert.deepEqual(m('asymptote').values(10), [23.1, 23])
+  assert.deepEqual(m('product').values(1), [2, 7])
+  assert.deepEqual(m('order').values(0), [0, 0])
 })
 test('Четыре билета, серверный дедлайн, итог и повторная сдача', () => {
   assert.equal(Object.keys(tickets).length, 4)
@@ -305,32 +297,32 @@ test('Мини-РК скрывает ключи, сохраняет первую
 })
 test('Рекорды, приоритет точности, раздельные наборы', () => {
   const s = freshState()
-  for (const subject of ['math', 'physics'])
-    for (const level of [1, 2])
-      for (const [score, duration] of [
-        [5, 5000],
-        [4, 2000],
-        [5, 4500],
-      ]) {
-        raceAction(s, { op: 'raceStart', subject, level }, 1000)
-        s.race.qs.forEach((q, index) =>
-          raceAction(
-            s,
-            {
-              op: 'raceAnswer',
-              index,
-              start: 1000,
-              value: String(index < score ? q[2] : 0),
-            },
-            1000 + duration,
-          ),
-        )
-        assert.deepEqual(s.records[subject + level], {
-          score: 5,
-          elapsed: Math.min(duration === 2000 ? 5000 : duration, 5000),
-        })
-      }
-  assert.equal(Object.keys(s.records).length, 4)
+  const subject = 'math'
+  for (const level of [1, 2])
+    for (const [score, duration] of [
+      [5, 5000],
+      [4, 2000],
+      [5, 4500],
+    ]) {
+      raceAction(s, { op: 'raceStart', subject, level }, 1000)
+      s.race.qs.forEach((q, index) =>
+        raceAction(
+          s,
+          {
+            op: 'raceAnswer',
+            index,
+            start: 1000,
+            value: String(index < score ? q[2] : 0),
+          },
+          1000 + duration,
+        ),
+      )
+      assert.deepEqual(s.records[subject + level], {
+        score: 5,
+        elapsed: Math.min(duration === 2000 ? 5000 : duration, 5000),
+      })
+    }
+  assert.equal(Object.keys(s.records).length, 2)
   assert.equal(s.dates.length, 0)
 })
 test('Единый профиль, одноразовые коды, чат и Mini App', async () => {

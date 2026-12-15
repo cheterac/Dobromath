@@ -69,6 +69,7 @@ await build({
   bundle: true,
   minify: true,
   define: {
+    'import.meta.env': JSON.stringify({PRIVATE_SITE:false}),
     'process.env.MOBILE_API': JSON.stringify(process.env.MOBILE_API || ''),
     'process.env.NODE_ENV': '"production"',
   },

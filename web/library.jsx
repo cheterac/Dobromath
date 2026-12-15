@@ -1,26 +1,22 @@
+import { Shuffle, Play, BookOpen, ChevronRight, Dices } from 'lucide-react'
 import React, { useState } from 'react'
-import { topics, isPhysics } from '../shared/topics.js'
-import { names, readNumber, minutes, practice } from '../shared/catalog.js'
+import { topics } from '../shared/topics.js'
+import {
+  names,
+  readNumber,
+  minutes,
+  practice,
+  exercises,
+  variants,
+} from '../shared/catalog.js'
 import { envelope } from '../shared/study.js'
 import { Graph } from './graph.jsx'
 import { MathText } from './ui.jsx'
 const all = Object.keys(topics)
-export const tasks = [...all, 'sub', 'cancel']
+export const tasks = exercises
 const order = (a, b, i) => (i % 2 ? [b, a] : [a, b])
-export function Subject({ subject, change }) {
-  return (
-    <div className="switch">
-      {['Матанализ', 'Физика'].map((n) => (
-        <button key={n} aria-pressed={subject === n} onClick={() => change(n)}>
-          {n}
-        </button>
-      ))}
-    </div>
-  )
-}
-export function Library({ subject, go, open }) {
+export function Library({ go, open }) {
   const [mode, M] = useState(localStorage.mode || 'theory'),
-    [sub, S] = useState(subject),
     [topic, T] = useState(''),
     [goal, G] = useState('')
   const modes = {
@@ -32,26 +28,26 @@ export function Library({ subject, go, open }) {
   }
   const list = (mode === 'lesson' ? tasks : all).filter(
     (k) =>
-      isPhysics(k) === (sub === 'Физика') &&
       (!topic || topic === k) &&
       (!goal || goal === (topics[k]?.control || 'РК-1')),
   )
   return (
     <div className="panel library">
-      <Subject
-        subject={sub}
-        change={(n) => {
-          S(n)
-          T('')
-          G('')
-        }}
-      />
+      <div className="row libraryTop">
+        <h2>Библиотека</h2>
+        <button className="primary" onClick={() => go('practice')}>
+          <Shuffle size={18} />
+          Генератор задач
+        </button>
+      </div>
       <div className="actions">
         {Object.entries(modes).map(([m, title]) => (
           <button
             key={m}
             className={'tag ' + (m === mode ? 'active' : '')}
             onClick={() => {
+              T('')
+              G('')
               M(m)
               localStorage.mode = m
             }}
@@ -61,12 +57,7 @@ export function Library({ subject, go, open }) {
         ))}
       </div>
       {['speed', 'tickets'].includes(mode) ? (
-        <button
-          className="primary"
-          onClick={() =>
-            go(mode + (mode === 'speed' && sub === 'Физика' ? '/physics' : ''))
-          }
-        >
+        <button className="primary" onClick={() => go(mode)}>
           {mode === 'speed' ? 'Серия из пяти задач' : '4 билета по матанализу'}
         </button>
       ) : (
@@ -76,13 +67,11 @@ export function Library({ subject, go, open }) {
               Тема
               <select value={topic} onChange={(e) => T(e.target.value)}>
                 <option value="">Все темы</option>
-                {tasks
-                  .filter((k) => isPhysics(k) === (sub === 'Физика'))
-                  .map((k) => (
-                    <option key={k} value={k}>
-                      {names[k]}
-                    </option>
-                  ))}
+                {(mode === 'lesson' ? tasks : all).map((k) => (
+                  <option key={k} value={k}>
+                    {names[k]}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
@@ -111,32 +100,6 @@ export function Library({ subject, go, open }) {
         </>
       )}
     </div>
-  )
-}
-export function Physics({ go, open }) {
-  return (
-    <section className="page">
-      <div className="panel yellow">
-        <h1>Механика</h1>
-        <p>Дополнительная практика · 3 темы</p>
-        <button className="primary black" onClick={() => open('motion')}>
-          Начать
-        </button>
-      </div>
-      {all.filter(isPhysics).map((id) => (
-        <div key={id} className="panel">
-          <h2>{names[id]}</h2>
-          <p>{topics[id].intro}</p>
-          <div className="actions">
-            <button className="tag" onClick={() => go('theory/' + id)}>
-              Симуляция
-            </button>
-            <button onClick={() => go('case/' + id)}>Найди ошибку</button>
-            <button onClick={() => open(id)}>Решить задачу</button>
-          </div>
-        </div>
-      ))}
-    </section>
   )
 }
 export function Topic({ id, s, go, open, act, area }) {
@@ -187,7 +150,7 @@ export function Topic({ id, s, go, open, act, area }) {
                 <h3>Почему этот шаг неверен?</h3>
                 {order(
                   c.reason,
-                  'Нужно изменить единицы измерения в первой строке.',
+                  'Правило можно применить только к положительным числам.',
                   c.bad,
                 ).map((text, i) => (
                   <button className="line" key={i} onClick={() => submit(i)}>
@@ -287,7 +250,7 @@ export function Topic({ id, s, go, open, act, area }) {
                   n.error ||
                     (n.matches(+c.answer)
                       ? 'Верно!'
-                      : 'Проверь формулу и единицы.'),
+                      : 'Проверь подстановку и знак.'),
                 )
               }}
             >
@@ -314,6 +277,133 @@ export function Topic({ id, s, go, open, act, area }) {
           </div>
         </>
       )}
+    </section>
+  )
+}
+
+export function Generator({ s, id, open, busy, go }) {
+  const [topic, T] = useState(
+    exercises.includes(id)
+      ? id
+      : exercises.includes(s.selected)
+        ? s.selected
+        : 'square',
+  )
+  const [round, R] = useState(
+    () => Number(localStorage.getItem('generatorRound')) % variants || 0,
+  )
+  const changeRound = (n) => {
+    R(n)
+    localStorage.setItem('generatorRound', n)
+  }
+  const current = s.runs[topic]
+  const resume = current && !current.finished && current.round === round
+  const start = () => {
+    if (resume) return open(topic)
+    if (
+      current &&
+      !current.finished &&
+      (current.stage ||
+        current.index ||
+        current.help ||
+        s.attempts.some((a) => a.task === practice(topic, current).id)) &&
+      !confirm(
+        'Начать другой вариант? Ответы останутся в тетради, текущий урок начнётся заново.',
+      )
+    )
+      return
+    open(topic, false, true, round)
+  }
+  return (
+    <section className="page generator">
+      <h1>Генератор задач</h1>
+      <div className="panel generatorForm">
+        <div className="generatorSelect">
+          <label>
+            Тема
+            <select value={topic} onChange={(e) => T(e.target.value)}>
+              {exercises.map((k) => (
+                <option key={k} value={k}>
+                  {names[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Вариант
+            <select
+              value={round}
+              onChange={(e) => changeRound(+e.target.value)}
+            >
+              {Array.from({ length: variants }, (_, n) => (
+                <option value={n} key={n}>
+                  № {n + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="tag"
+            onClick={() =>
+              changeRound(
+                (round + 1 + Math.floor(Math.random() * (variants - 1))) %
+                  variants,
+              )
+            }
+          >
+            <Dices size={19} />
+            Другой вариант
+          </button>
+        </div>
+        <div className="exercisePreview" key={topic + round}>
+          {[0, 1].map((stage) => {
+            const q = practice(topic, { round, extra: 0, stage })
+            return (
+              <article key={stage}>
+                <span className="previewLabel">
+                  <b>{stage + 1}</b>
+                  {stage ? 'Самостоятельно' : 'С подсказками'}
+                </span>
+                <h2>{q.prompt || 'Вычисли предел'}</h2>
+                <MathText tex={q.tex} />
+              </article>
+            )
+          })}
+        </div>
+        <div className="actions">
+          <button className="primary" disabled={busy} onClick={start}>
+            <Play size={18} />
+            {resume ? 'Продолжить решение' : 'Решить вариант'}
+          </button>
+          {topics[topic] && (
+            <button className="tag" onClick={() => go('theory/' + topic)}>
+              <BookOpen size={18} />
+              Открыть теорию
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="row">
+        <h2>Все темы</h2>
+        <small>
+          {exercises.length} тем по {variants} вариантов
+        </small>
+      </div>
+      <div className="topicPicks">
+        {exercises.map((k) => (
+          <button
+            key={k}
+            aria-pressed={topic === k}
+            onClick={() => {
+              T(k)
+              scrollTo(0, 0)
+            }}
+          >
+            {names[k]}
+            <ChevronRight size={18} />
+          </button>
+        ))}
+      </div>
     </section>
   )
 }

@@ -1,16 +1,13 @@
 import { assert, addDays, todayOf, recommend } from '../shared/study.js'
 import { extraNames } from '../shared/topics.js'
-import { names, route } from '../shared/catalog.js'
+import { names, route, controls, minutes } from '../shared/catalog.js'
 export function draft(
   s,
   { target = 'РК-1', deadline, budgets, topic },
   now = Date.now(),
 ) {
   const start = todayOf(s, now)
-  assert(
-    ['РК-1', 'ДЗ', 'Экзамен'].includes(target),
-    'Для этой цели пока нет тренировок.',
-  )
+  assert(Object.hasOwn(controls, target), 'Для этой цели пока нет тренировок.')
   assert(
     Array.isArray(budgets) &&
       budgets.length > 0 &&
@@ -41,6 +38,10 @@ export function draft(
     ['exam', 10, 'Мини-РК', 'Сдать две задачи'],
     ['exam', 5, 'Разбор контроля', 'Сверить переходы с решением'],
   ].filter(([id]) => !s.skipped.includes(id) && !s.done[id]?.length)
+  if (target === 'РК-2' || target === 'Техника дифференцирования')
+    jobs = controls[target].lessons
+      .filter((id) => !s.skipped.includes(id))
+      .map((id) => [id, minutes[id], names[id], 'Решить пример без подсказок'])
   if (!jobs.length && !s.skipped.includes('review'))
     jobs = [
       [
@@ -119,14 +120,13 @@ export function parsePlan(s, text, now = Date.now()) {
     ? 'Экзамен'
     : /дз/.test(v)
       ? 'ДЗ'
-      : /рк.?1/.test(v)
-        ? 'РК-1'
-        : s.plan?.target || s.intent?.target
-  if (/рк.?2|дифференц/.test(v))
-    return {
-      question:
-        'По этой цели пока нет практики. Доступны пределы к РК-1, ДЗ или экзамену.',
-    }
+      : /рк.?2/.test(v)
+        ? 'РК-2'
+        : /дифференц/.test(v)
+          ? 'Техника дифференцирования'
+          : /рк.?1/.test(v)
+            ? 'РК-1'
+            : s.plan?.target || s.intent?.target
   const date = v.match(/\d{4}-\d\d-\d\d/)?.[0]
   const count = v.match(/(один|два|три|четыре|пять|\d+) (?:дн|ден)/)?.[1]
   const n =
@@ -137,7 +137,8 @@ export function parsePlan(s, text, now = Date.now()) {
       ? addDays(today, n)
       : s.plan?.deadline || s.intent?.deadline)
   let budgets = (
-    v.replace(/\d{4}-\d\d-\d\d|рк.?1|\d+ (?:дн|ден)/g, '').match(/\d+/g) || []
+    v.replace(/\d{4}-\d\d-\d\d|рк.?[12]|\d+ (?:дн|ден)/g, '').match(/\d+/g) ||
+    []
   ).map(Number)
   if (s.plan && budgets.length === 1 && /(завтра|сегодня)/.test(v)) {
     const remaining = s.plan.days
@@ -154,7 +155,7 @@ export function parsePlan(s, text, now = Date.now()) {
     s.intent = { target, deadline, budgets }
     return {
       question: !target
-        ? 'К чему готовишься — РК-1, ДЗ или экзамен?'
+        ? 'К чему готовишься — РК-1, РК-2, ДЗ или экзамен?'
         : !deadline
           ? 'Когда контроль? Укажи дату ГГГГ-ММ-ДД.'
           : 'Сколько минут есть по дням, начиная с сегодняшнего? В выходной укажи 0.',

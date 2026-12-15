@@ -7,10 +7,12 @@ export type Lesson =
   | 'cancel'
   | 'chain'
   | 'hospital'
-  | 'integral'
-  | 'motion'
-  | 'spring'
-  | 'loop'
+  | 'area'
+  | 'order'
+  | 'continuity'
+  | 'product'
+  | 'asymptote'
+  | 'series'
 export interface Prefs {
   zone: string
   channel: 'app' | 'off' | 'telegram'
@@ -114,6 +116,7 @@ export type Request =
       op:
         | 'open'
         | 'again'
+        | 'variant'
         | 'attempt'
         | 'skip'
         | 'undo'
@@ -148,7 +151,7 @@ export type Request =
     }
   | {
       op: 'raceStart' | 'raceAnswer' | 'raceStop'
-      subject: 'math' | 'physics'
+      subject: 'math'
       level: 1 | 2
       start?: number
       value?: string

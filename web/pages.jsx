@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { native, device, permission } from './platform.js'
+export { Profile } from './profile.jsx'
 import { Library } from './library.jsx'
 import { extraNames } from '../shared/topics.js'
 import { Graph } from './graph.jsx'
@@ -13,13 +13,13 @@ const fmt = (d) =>
     year: 'numeric',
     timeZone: 'UTC',
   })
-export function Prep({ s, t, open, go, subject }) {
+export function Prep({ s, t, open, go }) {
   const [target, setTarget] = useState(s.plan?.target || 'РК-1')
   const c = controls[target]
   return (
     <section className="page">
       <h1>Подготовка</h1>
-      <Library {...{ subject, go, open }} />
+      <Library {...{ go, open }} />
       <h2>Программа матанализа</h2>
       <p>
         {s.plan
@@ -46,11 +46,7 @@ export function Prep({ s, t, open, go, subject }) {
         <small>
           {c.file} · с. {c.pages}
         </small>
-        <h3>
-          {c.lessons.length
-            ? 'Тренажёр · только пределы функций'
-            : 'Пока только программа. Упражнений нет.'}
-        </h3>
+        <h3>Тренировки</h3>
         {c.lessons.map((id) => (
           <button key={id} className="lessonRow" onClick={() => open(id)}>
             <Art id={id} />
@@ -68,7 +64,7 @@ export function Prep({ s, t, open, go, subject }) {
             <Fire on={t.passed(id)} />
           </button>
         ))}
-        {c.lessons.length > 0 && (
+        {target === 'РК-1' && (
           <button className="link" onClick={() => open('cancel')}>
             Семинар 5 · ещё 2 задачи на сокращение
           </button>
@@ -314,7 +310,7 @@ export function Plan({ s, t, act, open, busy }) {
                   value={target}
                   onChange={(e) => setTarget(e.target.value)}
                 >
-                  {['РК-1', 'ДЗ', 'Экзамен'].map((v) => (
+                  {Object.keys(controls).map((v) => (
                     <option key={v}>{v}</option>
                   ))}
                 </select>
@@ -400,284 +396,6 @@ export function Plan({ s, t, act, open, busy }) {
           <p role="status">{hint}</p>
           <button className="tag">Предложить план</button>
         </form>
-      </div>
-    </section>
-  )
-}
-export function Profile({ s, t, act, bot, ai, go, conflicts }) {
-  const [code, C] = useState(''),
-    [preview, P] = useState(''),
-    [name, N] = useState(''),
-    [shown, S] = useState(''),
-    [link, L] = useState(''),
-    [saved, setSaved] = useState(false)
-  const [prefs, setPrefs] = useState(s.prefs)
-  const field = (k) => ({
-    value: prefs[k],
-    onChange: (e) => {
-      setPrefs({ ...prefs, [k]: e.target.value })
-      setSaved(false)
-    },
-  })
-  return (
-    <section className="page">
-      <h1>{s.name || 'Профиль гостя'}</h1>
-      <div className="actions">
-        <button className="tag" onClick={() => go('about')}>
-          О проекте
-        </button>
-        <button className="link" onClick={() => go('install')}>
-          Как установить на смартфон
-        </button>
-        <button className="link" onClick={() => go('about')}>
-          Режим защиты
-        </button>
-      </div>
-      <div className="panel">
-        <h2>Математический анализ · ИУ5</h2>
-        <p>
-          Серия · {daysText(t.count)}　 Рекорд · {daysText(t.best)}　 Цель ·{' '}
-          {t.n}/{t.total}
-        </p>
-        <b>Самостоятельно</b>
-        <p>
-          {Object.keys(s.mastered)
-            .map((k) => names[k])
-            .join(' · ') || 'Пока нет подтверждённых навыков'}
-        </p>
-        <small>
-          {ai ? 'ИИ подключён' : 'Тестовый режим · подсказки урока без ИИ'} ·{' '}
-          {bot ? 'Telegram подключён к серверу' : 'Telegram в локальном режиме'}
-        </small>
-      </div>
-      <div className="panel">
-        {s.demo ? (
-          <>
-            <h2>Сохранить попытки</h2>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault()
-                if (await act({ op: 'register', name })) P('')
-              }}
-            >
-              <label>
-                Имя для нового профиля
-                <input
-                  required
-                  value={name}
-                  onChange={(e) => N(e.target.value)}
-                  maxLength={40}
-                />
-              </label>
-              <button className="primary">Создать профиль</button>
-            </form>
-            <h3>Уже есть профиль?</h3>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault()
-                const result = await act({ op: 'preview', code })
-                if (result) P(result.preview)
-              }}
-            >
-              <label>
-                Одноразовый код с другого устройства
-                <input
-                  required
-                  value={code}
-                  onChange={(e) => {
-                    C(e.target.value)
-                    P('')
-                  }}
-                  inputMode="numeric"
-                />
-              </label>
-              <button className="tag">Проверить код</button>
-            </form>
-            {preview && (
-              <>
-                <p>
-                  Перенести гостевые попытки ({s.attempts.length}) в профиль «
-                  {preview}»? Сохраним его расписание.
-                </p>
-                <button
-                  className="primary"
-                  onClick={async () => {
-                    const r = await act({ op: 'login', code, confirm: preview })
-                    if (r) {
-                      setPrefs(r.state.prefs)
-                      P('')
-                    }
-                  }}
-                >
-                  Объединить и войти
-                </button>
-              </>
-            )}
-          </>
-        ) : (
-          <>
-            <h2>Вход на другом устройстве</h2>
-            <p>
-              Открой профиль на втором устройстве и введи код в течение пяти
-              минут. Не сообщай его другим.
-            </p>
-            <button
-              className="primary"
-              onClick={async () => S((await act({ op: 'code' }))?.code)}
-            >
-              {shown || 'Получить код'}
-            </button>
-            <h3>Telegram</h3>
-            {s.linked ? (
-              <button
-                className="tag"
-                onClick={async () => {
-                  const r = await act({ op: 'unlink' })
-                  if (r) {
-                    L('')
-                    setPrefs(r.state.prefs)
-                  }
-                }}
-              >
-                Отвязать Telegram
-              </button>
-            ) : (
-              <>
-                <button
-                  className="tag"
-                  onClick={async () => {
-                    const r = await act({ op: 'telegram' })
-                    if (r) L(r.link || '/start ' + r.code)
-                  }}
-                >
-                  Получить ссылку на 5 минут
-                </button>
-                {link &&
-                  (link.startsWith('https') ? (
-                    <a href={link}>Подтвердить в Telegram</a>
-                  ) : (
-                    <p>
-                      Локальная команда для теста бота
-                      <br />
-                      {link}
-                    </p>
-                  ))}
-              </>
-            )}
-          </>
-        )}
-      </div>
-      <div className="panel">
-        <h2>Настройки и напоминания</h2>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault()
-            if (prefs.channel === 'app' && !(await permission()))
-              return alert('Разреши уведомления в настройках устройства.')
-            if (await act({ op: 'settings', prefs: { ...prefs, device } }))
-              setSaved(true)
-          }}
-        >
-          <div className="fields">
-            <label>
-              Один канал
-              <select {...field('channel')}>
-                <option value="off">Выключены</option>
-                <option value="app">В приложении</option>
-                <option value="telegram" disabled={!s.linked}>
-                  Telegram
-                </option>
-              </select>
-            </label>
-            <label>
-              Часовой пояс
-              <input required list="zones" {...field('zone')} />
-              <datalist id="zones">
-                {(
-                  Intl.supportedValuesOf?.('timeZone') || ['Europe/Moscow']
-                ).map((z) => (
-                  <option key={z}>{z}</option>
-                ))}
-              </datalist>
-            </label>
-            {['time', 'quietFrom', 'quietTo'].map((k, i) => (
-              <label key={k}>
-                {['Время', 'Тихие часы с', 'Тихие часы до'][i]}
-                <input required type="time" {...field(k)} />
-              </label>
-            ))}
-          </div>
-          {['sound', 'reduce'].map((k, i) => (
-            <label key={k}>
-              <input
-                type="checkbox"
-                checked={prefs[k]}
-                onChange={() => {
-                  setPrefs({ ...prefs, [k]: !prefs[k] })
-                  setSaved(false)
-                }}
-              />
-              {i ? 'Уменьшить движение' : 'Звук при завершении'}
-            </label>
-          ))}
-          <small>
-            {native
-              ? 'Приложение планирует уведомление на сегодня при синхронизации.'
-              : 'Для уведомлений оставь вкладку открытой.'}{' '}
-            В тихие часы и после выполнения цели напоминания отключены.
-          </small>
-          <button className="primary">Сохранить</button>
-          {saved && ' Сохранено'}
-        </form>
-      </div>
-      {conflicts?.length > 0 && (
-        <div className="panel">
-          <h2>Ответы для сверки</h2>
-          {conflicts.map((c) => (
-            <p key={c.id}>
-              {names[c.lesson]} · {c.value}
-            </p>
-          ))}
-        </div>
-      )}
-      <div className="panel">
-        {s.demo ? (
-          <>
-            <p>Сброс удалит попытки и план только этого демопрофиля.</p>
-            <button
-              className="link"
-              onClick={async () => {
-                if (
-                  confirm('Сбросить демопрофиль?') &&
-                  (await act({ op: 'reset', confirm: true }))
-                )
-                  go('home')
-              }}
-            >
-              Сбросить демопрофиль
-            </button>
-          </>
-        ) : (
-          <>
-            <p>
-              Для нового входа понадобится код с авторизованного устройства или
-              из настроек привязанного бота. Если это единственная сессия,
-              получи код до выхода.
-            </p>
-            <button
-              className="link"
-              onClick={async () => {
-                if (
-                  confirm('Выйти на этом устройстве?') &&
-                  (await act({ op: 'logout' }))
-                )
-                  go('home')
-              }}
-            >
-              Выйти
-            </button>
-          </>
-        )}
       </div>
     </section>
   )

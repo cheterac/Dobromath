@@ -55,6 +55,11 @@ export function Done({ id, s, go, open, act }) {
       </button>
       <div className="actions">
         <button onClick={() => open(id, true)}>Ещё вариант</button>
+        {!exam && (
+          <button onClick={() => go('practice/' + r.skill)}>
+            Выбрать вариант
+          </button>
+        )}
         <button onClick={() => go('notes')}>Тетрадь ошибок</button>
         <button onClick={() => go('about')}>QR-код</button>
       </div>
@@ -308,10 +313,14 @@ export function Lesson(props) {
   return (
     <>
       <div className="back">
-        <button onClick={() => go('home')}>
+        <button onClick={() => go(r?.variantId ? 'practice/' + id : 'home')}>
           <ArrowLeft size={20} />
-          <span className="wide">К маршруту</span>
-          <span className="mobile">{q.prompt ? 'Назад' : 'Пределы'}</span>
+          <span className="wide">
+            {r?.variantId ? 'К вариантам' : 'К маршруту'}
+          </span>
+          <span className="mobile">
+            {r?.variantId ? 'Варианты' : q.prompt ? 'Назад' : 'Пределы'}
+          </span>
         </button>
         <Progress
           percent={((stage + 1) * 100) / 3}
@@ -513,7 +522,11 @@ export function Lesson(props) {
             <h2>Ход урока</h2>
             {(exam
               ? ['Задача 1', 'Задача 2', 'Разбор']
-              : ['Вычислить предел', 'Решить самому', 'Итоги']
+              : [
+                  q.prompt ? 'Разобрать пример' : 'Вычислить предел',
+                  'Решить самому',
+                  'Итоги',
+                ]
             ).map((v, i) => (
               <div key={i}>
                 <b className={stage === i ? 'active' : ''}>

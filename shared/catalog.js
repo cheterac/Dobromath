@@ -7,43 +7,65 @@ export const names = {
   root: 'Сопряжённое выражение',
   review: 'Повторение',
   exam: 'Мини-РК',
-  cancel: 'Сколько множителей можно сократить?',
+  cancel: 'Сокращение множителей',
 }
+export const variants = 12
+export const exercises = [
+  'sub',
+  'square',
+  'cancel',
+  'root',
+  'order',
+  'continuity',
+  'chain',
+  'product',
+  'hospital',
+  'series',
+  'asymptote',
+  'area',
+]
 export const controls = {
   'РК-1': {
     file: 'MA_1s_All_RK1_Подг (2026).pdf',
     topics:
       'Определения и пределы по Коши · сравнение функций · непрерывность и разрывы · образцы билетов на с. 3',
     pages: '1–3',
-    lessons: route,
+    lessons: [...route.slice(0, 3), 'order', 'continuity', 'review', 'exam'],
   },
   'РК-2': {
     file: 'MA_1s_All_RK2_Подг (2026).pdf',
     topics:
       'Асимптоты и исследование функций · формула Маклорена · пределы с правилом Лопиталя',
     pages: '1–2',
-    lessons: [],
+    lessons: ['hospital', 'asymptote', 'series'],
   },
   'Техника дифференцирования': {
     file: 'MA_1s_All_M2_KR_Подг (2026).pdf',
     topics:
       'Производная сложной функции · неявные и параметрические функции · угол пересечения кривых',
     pages: '1',
-    lessons: [],
+    lessons: ['chain', 'product'],
   },
   ДЗ: {
     file: 'MA_1s_All_DZ1, DZ2, DZ3 (2026).pdf',
     topics:
       'ДЗ 1. Графики элементарных функций · ДЗ 2. Пределы и непрерывность · ДЗ 3. Формула Маклорена и исследование функций',
     pages: '1 каждого файла',
-    lessons: route.slice(0, 3),
+    lessons: [...route.slice(0, 3), 'continuity', 'series', 'asymptote'],
   },
   Экзамен: {
     file: 'MA_1s_All_Ekz_Prep (2026).pdf',
     topics:
       'Пределы последовательностей и функций · доказательства теорем · дифференциал и производные · экстремумы · формула Тейлора',
     pages: '1–4',
-    lessons: route.slice(0, 3),
+    lessons: [
+      ...route.slice(0, 3),
+      'chain',
+      'product',
+      'hospital',
+      'series',
+      'area',
+    ],
   },
 }
 export const minutes = {
@@ -310,7 +332,9 @@ export function practice(id, run) {
         'Подставь указанную точку вместо каждого x.',
       ),
     ]
-  q.id = [id, round, stage, extra, lesson].join('.')
+  q.id = [id, round, stage, extra, lesson, run.variantId]
+    .filter((v) => v != null)
+    .join('.')
   return q
 }
 export function readNumber(raw) {

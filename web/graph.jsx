@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import { ranges, initial, model, num } from '../shared/models.js'
 import { MathText } from './ui.jsx'
 const colors = ['#a03e24', '#005c64', '#544598']
@@ -95,7 +95,10 @@ function Plot({ g, u, onMove }) {
                       holes.some(
                         (h) => t >= h && t - (maxX - minX) / 400 < h,
                       ) ||
-                      (i === 2 && g.axis === 'x' && t === 0)
+                      (g.jump != null &&
+                        t >= g.jump &&
+                        t - (maxX - minX) / 400 < g.jump &&
+                        i === 0)
                     const point = (move || cut ? 'M' : 'L') + X(t) + ' ' + Y(y)
                     move = false
                     return point
@@ -117,6 +120,14 @@ function Plot({ g, u, onMove }) {
                     </text>
                   </g>
                 ))}
+              {g.jump != null && i === 0 && (
+                <circle
+                  cx={X(g.jump)}
+                  cy={Y(fn(g.jump)[i])}
+                  r={5}
+                  fill={colors[i]}
+                />
+              )}
               {sample[i] != null && (
                 <circle cx={X(u)} cy={Y(sample[i])} r="4.5" fill={colors[i]} />
               )}
@@ -174,100 +185,19 @@ function Plot({ g, u, onMove }) {
 }
 export function Graph({ id, start, onSave }) {
   const [p, set] = useState({ ...initial(id), ...start }),
-    [play, toggle] = useState(false),
     [typing, T] = useState({})
-  const g = useMemo(() => model(id, p), [id, p]),
-    limit = g.body?.end ?? g.maxX
+  const g = useMemo(() => model(id, p), [id, p])
   function change(key, n) {
     const [, , lo, hi] = ranges[id].find((r) => r[0] === key)
     if (!Number.isFinite(n)) return
     const next = { ...p, [key]: Math.min(hi, Math.max(lo, +n.toFixed(5))) }
     if (key === 'a' && id === 'square') next.u = +(next.a - 0.1).toFixed(3)
-    if (key !== 'u' && id === 'loop') next.u = 0
-    if (id === 'loop' && key === 'u') next.u = Math.min(next.u, limit)
     set(next)
   }
-  useEffect(() => {
-    if (!play) return
-    if (p.u >= limit - 1e-5) {
-      toggle(false)
-      return
-    }
-    const timer = setTimeout(() => change('u', Math.min(limit, p.u + 0.04)), 40)
-    return () => clearTimeout(timer)
-  }, [p, play])
-  const values = g.fn(p.u)
   return (
     <section className="graph">
       <MathText tex={g.formula} />
-      {id === 'loop' && (
-        <svg viewBox="0 0 360 160" className="scene">
-          <circle
-            cx="180"
-            cy="80"
-            r="68"
-            fill="none"
-            stroke="#191911"
-            strokeWidth="4"
-          />
-          <path
-            stroke="#a03e24"
-            strokeDasharray="5 5"
-            d="M92 12H269M92 148H269"
-          />
-          <circle
-            cx={180 + 68 * Math.sin(g.body.at(p.u))}
-            cy={80 + 68 * Math.cos(g.body.at(p.u))}
-            r="9"
-            stroke="#191911"
-            fill="#ffd21f"
-          />
-          <text x="267" y="26">
-            2R
-          </text>
-          <text x="272" y="146">
-            0
-          </text>
-        </svg>
-      )}
-      {['spring', 'motion'].includes(id) && (
-        <svg className="scene" viewBox="0 0 500 92">
-          {values.map((v, i) => {
-            const end = 250 + (id === 'spring' ? 96 : 2.55) * v
-            return (
-              <g key={i} transform={'translate(0 ' + (24 + 42 * i) + ')'}>
-                <path
-                  stroke={colors[i]}
-                  strokeWidth="2"
-                  fill="none"
-                  d={
-                    id === 'spring'
-                      ? 'M12 0' +
-                        Array.from(
-                          { length: 26 },
-                          (_, j) =>
-                            'L' +
-                            (12 + ((end - 12) * (j + 1)) / 26) +
-                            ' ' +
-                            (j % 2 ? 7 : -7),
-                        ).join('')
-                      : 'M20 0H480'
-                  }
-                />
-                <circle cx={end} cy="0" r="12" fill={colors[i]} />
-              </g>
-            )
-          })}
-        </svg>
-      )}
       <Plot g={g} u={p.u} onMove={(n) => change('u', n)} />
-      {g.extra && (
-        <Plot
-          g={{ ...g, ...g.extra, values: g.extra.fn }}
-          u={p.u}
-          onMove={(n) => change('u', n)}
-        />
-      )}
       <p>{g.detail}</p>
       {ranges[id].map(([key, title, lo, hi, step]) => (
         <label key={key} className="slider">
@@ -297,31 +227,9 @@ export function Graph({ id, start, onSave }) {
         </label>
       ))}
       <div className="actions">
-        {g.time && (
-          <>
-            <button
-              className="tag"
-              onClick={() => {
-                if (p.u >= limit) change('u', 0)
-                toggle(!play)
-              }}
-            >
-              {play ? 'Пауза' : 'Пуск'}
-            </button>
-            <button
-              onClick={() => {
-                toggle(false)
-                change('u', p.u + 0.1)
-              }}
-            >
-              Шаг +0,1 с
-            </button>
-          </>
-        )}
         <button
           onClick={() => {
             set(initial(id))
-            toggle(false)
           }}
         >
           Сбросить

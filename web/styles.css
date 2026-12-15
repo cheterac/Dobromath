@@ -1396,20 +1396,6 @@ th {
     padding: 14px;
   }
 }
-.switch {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-.switch button {
-  padding: 0 16px;
-  border-radius: 22px;
-  font-size: 0.95rem;
-}
-.switch button[aria-pressed='true'] {
-  background: var(--ink);
-  color: white;
-}
 .yellow {
   background: var(--primary);
 }
@@ -1445,19 +1431,6 @@ th {
   font-size: clamp(1rem, 2.7vw, 2.1rem);
 }
 @media (max-width: 959px) {
-  header:has(.switch) {
-    flex-wrap: wrap;
-    padding-block: 10px;
-  }
-  header .switch {
-    order: 3;
-    flex: 0 0 100%;
-    justify-content: center;
-  }
-  .switch button {
-    font-size: 0.875rem;
-    flex: 1;
-  }
   .lessonGrid:has(.roots) .question > .math {
     font-size: clamp(0.95rem, 4.6vw, 1.5rem);
   }

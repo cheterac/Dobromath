@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { tickets } from '../shared/tickets.js'
 import { MathText } from './ui.jsx'
-import { Subject } from './library.jsx'
 import { raceAction } from '../shared/race.js'
 const elapsed = (ms) =>
   Math.floor(ms / 60000) +
@@ -206,15 +205,14 @@ export function Tickets({ s, act, go, id, busy, offset }) {
 }
 export function Speed({ s, id, act, busy, offset }) {
   const [local, L] = useState(() => JSON.parse(localStorage.speed || '{}'))
-  const [subject, S] = useState(id === 'physics' ? 'Физика' : 'Матанализ'),
-    [level, D] = useState(1),
+  const [level, D] = useState(1),
     [v, V] = useState(''),
     [note, N] = useState('')
   const state = s.demo ? local : s,
-    x = state.race,
+    x = /^math[12]$/.test(state.race?.key) ? state.race : null,
     now = useClock(s.demo ? 0 : offset)
   const i = x?.answers.length,
-    key = (subject === 'Физика' ? 'physics' : 'math') + level
+    key = 'math' + level
   const record = state.records?.[x && !x.end ? x.key : key]
   async function run(op) {
     const e = {
@@ -244,7 +242,6 @@ export function Speed({ s, id, act, busy, offset }) {
       <div className="panel">
         {(!x || x.end) && (
           <>
-            <Subject subject={subject} change={S} />
             <div className="actions">
               {[1, 2].map((n) => (
                 <button
@@ -256,7 +253,10 @@ export function Speed({ s, id, act, busy, offset }) {
                 </button>
               ))}
             </div>
-            <p>5 коротких задач · в физике используй СИ.</p>
+            <p>
+              Пять коротких задач на пределы и производные. Сначала учитывается
+              точность, затем время.
+            </p>
             <p>
               Рекорд ·{' '}
               {record

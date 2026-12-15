@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="312" viewBox="0 0 1280 312" role="img" aria-labelledby="title caption">
   <title id="title">Dobromath</title>
-  <desc id="caption">Матанализ и физика для первокурсников ИУ5. На координатной сетке изображена лемниската.</desc>
+  <desc id="caption">Матанализ для первокурсников ИУ5. На координатной сетке изображена лемниската.</desc>
   <rect width="1280" height="312" rx="36" fill="#FFD21F"/>
   <g font-family="Helvetica Neue, Arial, sans-serif" fill="#191911">
     <text x="64" y="77" font-size="21" font-weight="700" letter-spacing="3.2">ИУ5  /  1 СЕМЕСТР</text>
     <text x="58" y="191" font-size="118" font-weight="800" letter-spacing="-6">Dobromath</text>
-    <text x="64" y="253" font-size="34" font-weight="500" letter-spacing="-0.6">Математический анализ и физика</text>
+    <text x="64" y="253" font-size="34" font-weight="500" letter-spacing="-0.6">Математический анализ</text>
   </g>
   <g transform="translate(833 4) scale(.95)">
     <g opacity=".12">
